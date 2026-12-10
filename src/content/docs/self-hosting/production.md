@@ -1,0 +1,152 @@
+---
+title: Production install
+description: Run Baseveo on a server of your own, behind HTTPS, with real secrets and email.
+sidebar:
+  order: 1
+---
+
+This guide runs the whole stack on one Linux server with Docker Compose, the same stack as [Docker Compose](/self-hosting/docker-compose/), plus Caddy in front of it for HTTPS. Any provider works: a virtual server, a dedicated one, or a machine of your own.
+
+Each service runs as one instance, on one server: there is no failover. Plan for short interruptions during upgrades, and keep [backups](/self-hosting/backup/).
+
+## What you need
+
+- A Linux server with Docker Engine and the Compose plugin, version 2.24 or later (`docker compose version`). Size its disk for the database, the uploaded files and a few local backups.
+- A domain name for the API, for example `api.example.com`, with an `A` record (and `AAAA` for IPv6) pointing to the server.
+- Ports 80 and 443 open to the internet, TCP, plus 443 UDP for HTTP/3. Port 80 is needed for the certificate and redirects to HTTPS. Nothing else needs to be reachable, except SSH for you.
+- An SMTP account to send email: your provider's, or a transactional email service.
+
+Docker opens the ports it publishes in the firewall by itself, bypassing tools such as `ufw`. The production files only publish Caddy's ports 80 and 443: do not add `ports` to any other service.
+
+## Get the code
+
+The Compose stack builds each service from its repository, cloned next to `baseveo-infra`. Check out the same release everywhere; the [releases of `baseveo-cli`](https://github.com/Baseveo/baseveo-cli/releases) list them.
+
+```bash
+version=v1.0.0
+mkdir baseveo && cd baseveo
+for repo in baseveo-infra baseveo-gateway baseveo-auth baseveo-rest baseveo-realtime baseveo-storage baseveo-meta; do
+  git clone --branch "$version" "https://github.com/Baseveo/$repo.git"
+done
+cd baseveo-infra
+```
+
+Every command below runs from `baseveo-infra`. To avoid repeating both Compose files, export them once per shell (or in the profile of the account that runs Baseveo):
+
+```bash
+export COMPOSE_FILE=compose/docker-compose.yml:compose/docker-compose.production.yml
+```
+
+## Secrets
+
+```bash
+cp compose/.env.example compose/.env
+chmod 600 compose/.env
+```
+
+Replace every `change-me` value in `compose/.env`:
+
+| Variable | Generate with | Role |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `AUTH_DB_PASSWORD`, `REALTIME_DB_PASSWORD` | `openssl rand -hex 24` each | Postgres superuser and the users the services connect as |
+| `ANON_KEY`, `SERVICE_ROLE_KEY` | `openssl rand -base64 48` each | Project API keys: the anon key ships in your apps, the service role key stays on servers |
+| `AUTH_SERVICE_SECRET`, `REST_SERVICE_SECRET`, `REALTIME_SERVICE_SECRET`, `STORAGE_SERVICE_SECRET`, `META_SERVICE_SECRET` | `openssl rand -base64 48` each | What the gateway sends each service (its `GATEWAY_SECRET`), so that only the gateway can call it |
+| `JWT_SIGNING_KEY`, `JWT_PUBLIC_KEYS` | the command below | Key pair that signs access tokens |
+| `MFA_ENCRYPTION_KEY` | `openssl rand -base64 32` | Encrypts second factor secrets; leave empty to turn second factors off |
+
+The signing key pair combines ML-DSA-65 and Ed25519, which OpenSSL cannot produce; the auth service prints both lines, ready to paste:
+
+```bash
+docker run --rm $(docker build -q ../baseveo-auth) generate-signing-key
+```
+
+Keep a copy of `compose/.env` outside the server, for example in a password manager: a backup cannot be used without it. Losing `JWT_SIGNING_KEY` invalidates every access token already issued; losing `MFA_ENCRYPTION_KEY` makes every enrolled second factor unusable, for good.
+
+## Domain and HTTPS
+
+```bash
+BASEVEO_DOMAIN=api.example.com
+ACME_EMAIL=admin@example.com
+```
+
+Caddy obtains a certificate for `BASEVEO_DOMAIN` from Let's Encrypt when it starts, and renews it by itself; `ACME_EMAIL` receives the certificate authority's notices. The DNS record must already point to the server, otherwise the certificate request fails, and the certificate authority limits how often you can retry.
+
+### Client addresses and the rate limit
+
+The gateway limits requests per client address: `RATE_LIMIT_PER_MINUTE` (600) in general and `AUTH_RATE_LIMIT_PER_MINUTE` (30) on sign-in and sign-up. Behind a proxy, every request comes from the proxy's address, so all clients would share one limit. The production file therefore sets the gateway's `TRUSTED_PROXIES` to `EDGE_SUBNET`, a small network that only Caddy and the gateway share: the gateway reads the client address from the `X-Forwarded-For` header that Caddy sets, and ignores that header from any other peer.
+
+`EDGE_SUBNET` defaults to `172.31.255.0/28`. Change it only if that range is already used on the server (`ip route` lists the ones in use).
+
+If you already run another reverse proxy on the server instead of Caddy, leave out the production file's Caddy service, keep the gateway unpublished or published on `127.0.0.1` only, and set `TRUSTED_PROXIES` to the address your proxy connects from. Make sure the proxy replaces `X-Forwarded-For` rather than passing on the one the client sent, or appends the client address to it: the gateway reads the header from the right.
+
+## Email
+
+```bash
+SITE_URL=https://app.example.com
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USERNAME=...
+SMTP_PASSWORD=...
+SMTP_SENDER=Example <no-reply@example.com>
+```
+
+`SITE_URL` is the page of your application that the links in emails open (confirmation, password reset, sign-in link); `ADDITIONAL_REDIRECT_URLS` lists other origins they may open, comma separated. Port 587 uses STARTTLS, 465 TLS from the start; credentials are only sent over an encrypted connection.
+
+Set up email before going live. With SMTP configured, sign-up requires a confirmed address, and it answers the same way whether or not an account already exists. Without it, no confirmation or reset email goes out and sign-up tells anyone whether an address has an account. Set up SPF and DKIM for the sender's domain with your email provider, so that the emails are not marked as spam.
+
+## Browsers and Studio
+
+`CORS_ALLOWED_ORIGINS` lists the origins of the web applications that call the API, comma separated, for example `https://app.example.com`. Studio runs on your own machine, not on the server: to use it against this install, add its origin (`http://localhost:5173` by default) and connect with `https://api.example.com` and the `SERVICE_ROLE_KEY`.
+
+## Other settings
+
+The Compose files pass the settings above. Others, such as OAuth providers (with `PUBLIC_URL=https://api.example.com`) or `PASSWORD_MIN_LENGTH`, go in a Compose file of your own, added last to `COMPOSE_FILE` so that release upgrades never conflict with it:
+
+```yaml
+# compose/docker-compose.local.yml
+services:
+  auth:
+    environment:
+      PUBLIC_URL: https://api.example.com
+      OAUTH_GITHUB_CLIENT_ID: ${OAUTH_GITHUB_CLIENT_ID}
+      OAUTH_GITHUB_CLIENT_SECRET: ${OAUTH_GITHUB_CLIENT_SECRET}
+```
+
+```bash
+export COMPOSE_FILE=compose/docker-compose.yml:compose/docker-compose.production.yml:compose/docker-compose.local.yml
+```
+
+Every setting of a service is listed in its [reference page](/reference/auth/).
+
+## Start
+
+```bash
+docker compose up --build -d
+docker compose ps
+```
+
+Every service is `running`. Then, from any machine, with your anon key:
+
+```bash
+curl -s https://api.example.com/auth/v1/healthz -H "apikey: $ANON_KEY"
+```
+
+answers `{"service":"auth","status":"ok",...}`. If Caddy could not get a certificate, `docker compose logs caddy` says why.
+
+Every service restarts with Docker, so with the server, unless you stopped it yourself.
+
+## Data on disk
+
+Postgres keeps the database in the `baseveo_postgres-data` volume, the storage service the uploaded files in `baseveo_storage-data`, and Caddy its certificates in `baseveo_caddy-data`. Docker keeps volumes under `/var/lib/docker/volumes`: watch that disk's free space. `docker compose down` keeps them; `docker compose down -v` deletes them, data included.
+
+## Before going live
+
+- [ ] `https://api.example.com` answers with a valid certificate, and `http://` redirects to it.
+- [ ] Only ports 22, 80 and 443 are reachable from outside: `docker compose ps` shows published ports on `caddy` only.
+- [ ] No `change-me` left in `compose/.env`; it is readable by its owner only (`chmod 600`), and a copy is kept outside the server.
+- [ ] `SERVICE_ROLE_KEY` appears in no client application, only `ANON_KEY` does.
+- [ ] SMTP works: sign up with a real address and receive the confirmation email.
+- [ ] `CORS_ALLOWED_ORIGINS` lists your application's origins and not `*`.
+- [ ] Each table your applications use has RLS enabled, with policies.
+- [ ] Backups run every day, a copy leaves the server, and you have restored one once: see [Backup and restore](/self-hosting/backup/).
+- [ ] You follow the [releases](https://github.com/Baseveo/baseveo-cli/releases) to apply security fixes: see [Upgrading](/self-hosting/upgrading/).
