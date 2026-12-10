@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.astro/
+# Fetched by the build (scripts/sync-readmes.mjs)
+repos/
+# Generated from the READMEs of the service repositories
+src/content/docs/reference/*.md
+src/content/docs/self-hosting/docker-compose.md
