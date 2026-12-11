@@ -1,7 +1,8 @@
 # Builds the site with the README of each repository as its reference pages, and publishes it
 # on GitHub Pages (docs.baseveo.com). Runs on every push to main, every day, since a README
 # changes in its own repository, and by hand. Needs Settings > Pages > Source: GitHub Actions,
-# which the Free plan only offers on a public repository.
+# which the Free plan only offers on a public repository: while this repository is private, both
+# jobs are skipped instead of failing every day, and check.yml still builds the site.
 name: deploy
 
 on:
@@ -20,6 +21,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
