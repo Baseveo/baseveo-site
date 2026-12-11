@@ -18,7 +18,9 @@ pnpm check     # type checks and builds into dist/
 
 ## Publishing
 
-The built `dist/` folder is copied to a small OVHcloud server, where Caddy serves it with `deploy/Caddyfile` (decision 0031). The server builds nothing and runs no Node.js. Until the repositories open, the Caddyfile answers 404 under `/docs` and `/pagefind` and for the sitemap that lists them: only the home page is online, and every missing page gets `src/pages/404.astro`. When they open, set `repositoriesOpen` to true and remove that block in the same change.
+The built `dist/` folder is copied to a small OVHcloud server, where Caddy serves it with `deploy/Caddyfile` (decision 0031). The server builds nothing and runs no Node.js. Until the repositories open, the Caddyfile answers 404 under `/docs` and `/pagefind` and for the sitemap that lists them: only the home page is online, and every missing page gets `src/pages/404.astro`. When they open, set `repositoriesOpen` to true, remove that block and the `/docs` check of the `deploy` workflow in the same change.
+
+The `deploy` workflow publishes every push to `main` (decision 0044): it builds the site, copies `dist/` with `rsync` as the `deploy` user, whose key can only write to `/srv/baseveo-site`, then checks that the site answers. It needs the secret `DEPLOY_SSH_KEY` (that key) and the variable `DEPLOY_KNOWN_HOSTS` (the server's host key, as `ssh-keyscan` prints it, checked by hand). A change to `deploy/Caddyfile` is not deployed by the workflow: an administrator installs it on the server.
 
 ## License
 
