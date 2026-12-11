@@ -1,22 +1,22 @@
 // Turns the README of each Baseveo repository into a reference page, so that the API is
 // documented in one place: next to its code. Usage: node scripts/sync-readmes.mjs [folder],
-// where folder holds the repositories side by side (default: repos/, filled by the deploy
-// workflow; ../ also works for a local checkout of every repository). A missing README gives a
+// where folder holds the repositories side by side (default: repos/; ../ works for a local
+// checkout of every repository). A missing README gives a
 // page that links to the repository, so that the site still builds.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const source = process.argv[2] ?? 'repos';
 const pages = [
-  { repo: 'baseveo-gateway', out: 'reference/gateway.md', title: 'Gateway', description: 'Routes, API keys, tokens and rate limits.' },
-  { repo: 'baseveo-auth', out: 'reference/auth.md', title: 'Auth API', description: 'Sign-up, sign-in, OAuth, magic links, second factor, administration.' },
-  { repo: 'baseveo-rest', out: 'reference/rest.md', title: 'REST API', description: 'The API generated from your Postgres schema, under RLS.' },
-  { repo: 'baseveo-realtime', out: 'reference/realtime.md', title: 'Realtime API', description: 'Row changes, broadcast and presence over WebSocket.' },
-  { repo: 'baseveo-storage', out: 'reference/storage.md', title: 'Storage API', description: 'Buckets, files, signed URLs and policies.' },
-  { repo: 'baseveo-meta', out: 'reference/meta.md', title: 'Meta API', description: 'Catalog and SQL for Studio, service_role only.' },
-  { repo: 'baseveo-js', out: 'reference/js-sdk.md', title: 'JavaScript SDK', description: 'The @baseveo/baseveo-js client.' },
-  { repo: 'baseveo-cli', out: 'reference/cli.md', title: 'CLI', description: 'Local stack per project, migrations and generated types.' },
-  { repo: 'baseveo-infra', out: 'self-hosting/docker-compose.md', title: 'Docker Compose', description: 'Run the whole stack on one server.' },
+  { repo: 'baseveo-gateway', out: 'docs/reference/gateway.md', title: 'Gateway', description: 'Routes, API keys, tokens and rate limits.' },
+  { repo: 'baseveo-auth', out: 'docs/reference/auth.md', title: 'Auth API', description: 'Sign-up, sign-in, OAuth, magic links, second factor, administration.' },
+  { repo: 'baseveo-rest', out: 'docs/reference/rest.md', title: 'REST API', description: 'The API generated from your Postgres schema, under RLS.' },
+  { repo: 'baseveo-realtime', out: 'docs/reference/realtime.md', title: 'Realtime API', description: 'Row changes, broadcast and presence over WebSocket.' },
+  { repo: 'baseveo-storage', out: 'docs/reference/storage.md', title: 'Storage API', description: 'Buckets, files, signed URLs and policies.' },
+  { repo: 'baseveo-meta', out: 'docs/reference/meta.md', title: 'Meta API', description: 'Catalog and SQL for Studio, service_role only.' },
+  { repo: 'baseveo-js', out: 'docs/reference/js-sdk.md', title: 'JavaScript SDK', description: 'The @baseveo/baseveo-js client.' },
+  { repo: 'baseveo-cli', out: 'docs/reference/cli.md', title: 'CLI', description: 'Local stack per project, migrations and generated types.' },
+  { repo: 'baseveo-infra', out: 'docs/self-hosting/docker-compose.md', title: 'Docker Compose', description: 'Run the whole stack on one server.' },
 ];
 
 // Relative links of a README point into its repository: make them absolute.

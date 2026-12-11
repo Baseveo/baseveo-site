@@ -68,5 +68,5 @@ The `anon` key can ship in your app. The `service_role` key bypasses RLS: keep i
 
 ## Next
 
-- Every route of each service: see [Reference](/reference/auth/).
-- Run Baseveo on your own server: [Docker Compose](/self-hosting/docker-compose/).
+- Every route of each service: see [Reference](/docs/reference/auth/).
+- Run Baseveo on your own server: [Docker Compose](/docs/self-hosting/docker-compose/).

@@ -1,0 +1,173 @@
+---
+// The "one SDK" tabs. Every panel is rendered at build time; a small script switches them.
+// Without JavaScript, the first panel shows and the buttons do nothing.
+import { highlight } from './highlight';
+import { sdkSamples } from './samples';
+---
+
+<div class="sdk" data-sdk-tabs>
+  <div class="tabs" role="tablist" aria-label="SDK examples">
+    {
+      sdkSamples.map((sample, index) => (
+        <button
+          type="button"
+          role="tab"
+          id={`sdk-tab-${sample.id}`}
+          aria-controls={`sdk-panel-${sample.id}`}
+          aria-selected={index === 0 ? 'true' : 'false'}
+          tabindex={index === 0 ? 0 : -1}
+        >
+          {sample.label}
+        </button>
+      ))
+    }
+  </div>
+  {
+    sdkSamples.map((sample, index) => (
+      <div
+        class="panel"
+        role="tabpanel"
+        id={`sdk-panel-${sample.id}`}
+        aria-labelledby={`sdk-tab-${sample.id}`}
+        hidden={index !== 0}
+      >
+        <div class="explain">
+          <h3>{sample.title}</h3>
+          {'text' in sample && <p>{sample.text}</p>}
+          {'chips' in sample && (
+            <ul class="chips">
+              {sample.chips.map((chip) => (
+                <li>{chip}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div class="code">
+          <pre set:html={highlight(sample.code)} />
+        </div>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  // Arrow keys move between tabs, as the ARIA tabs pattern expects.
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sdk-tabs]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (chosen: HTMLButtonElement) => {
+      for (const tab of tabs) {
+        const selected = tab === chosen;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
+        if (panel) panel.hidden = !selected;
+      }
+    };
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (event) => {
+        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+        if (step === 0) return;
+        const next = tabs[(index + step + tabs.length) % tabs.length];
+        if (!next) return;
+        select(next);
+        next.focus();
+      });
+    });
+  }
+</script>
+
+<style>
+  .sdk {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tabs button {
+    min-height: 44px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .tabs button[aria-selected='true'] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--paper);
+  }
+  .panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+    gap: 32px;
+    align-items: start;
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .explain {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 8px;
+  }
+  h3 {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 30px;
+    letter-spacing: -0.02em;
+  }
+  p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 18px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chips li {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .code {
+    min-height: 260px;
+    padding: 28px;
+    border-radius: 20px;
+    background: var(--ink);
+    overflow-x: auto;
+  }
+  .code pre {
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.8;
+    color: #d4dee4;
+  }
+  .code pre :global(.token-comment) {
+    color: #8fa2ae;
+  }
+  .code pre :global(.token-string) {
+    color: var(--mint);
+  }
+  .code pre :global(.token-keyword) {
+    color: #9cc4ff;
+  }
+</style>

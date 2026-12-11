@@ -1,8 +1,9 @@
 # baseveo-site
 
-The public documentation of [Baseveo](https://github.com/Baseveo), built with [Starlight](https://starlight.astro.build/), to be published on GitHub Pages once the repositories are public.
+The public website of [Baseveo](https://github.com/Baseveo), at `baseveo.com`: a home page, and the documentation under `/docs`, built with [Starlight](https://starlight.astro.build/).
 
-- `src/content/docs/`: the guides written here (getting started, self-hosting, upgrading).
+- `src/home/`: the home page. `launch.ts` holds `repositoriesOpen`: while it is false, the page links to no repository and no documentation page.
+- `src/content/docs/docs/`: the guides written here (getting started, self-hosting, upgrading), served under `/docs`.
 - Reference pages come from the README of each repository, which stays the reference next to its code: `scripts/sync-readmes.mjs` turns them into pages at build time, and the generated files are not committed.
 
 ## Running it
@@ -11,12 +12,13 @@ The public documentation of [Baseveo](https://github.com/Baseveo), built with [S
 pnpm install
 pnpm sync ..   # with the Baseveo repositories cloned next to this one; without them, the reference pages link to GitHub
 pnpm dev       # http://localhost:4321
+pnpm test      # unit tests
 pnpm check     # type checks and builds into dist/
 ```
 
 ## Publishing
 
-`.github/workflows/deploy.yml` builds and publishes the site on GitHub Pages on every push to `main`, every day (a README changes in its own repository) and by hand. The Free plan offers GitHub Pages only on public repositories, so the workflow skips its jobs while this repository is private: the site is not online yet. The custom domain is in `public/CNAME`; the domain is not registered yet, so no DNS record points to the site.
+The built `dist/` folder is copied to a small OVHcloud server, where Caddy serves it with `deploy/Caddyfile` (decision 0031). The server builds nothing and runs no Node.js. Until the repositories open, the Caddyfile answers 404 under `/docs` and `/pagefind`: only the home page is online. When they open, set `repositoriesOpen` to true and remove that block in the same change.
 
 ## License
 

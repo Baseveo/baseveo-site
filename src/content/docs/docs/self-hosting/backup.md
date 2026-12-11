@@ -11,7 +11,7 @@ A Baseveo install keeps its data in two places that only make sense together: th
 | --- | --- | --- |
 | Database: every schema (`public` and those of the services, with their migration history), rows, policies, privileges and the realtime publication | `baseveo_postgres-data` volume | `compose/backup.sh` |
 | Uploaded files | `baseveo_storage-data` volume | `compose/backup.sh` |
-| Keys and passwords | `compose/.env` | you, once and after each change: see [Production install](/self-hosting/production/#secrets) |
+| Keys and passwords | `compose/.env` | you, once and after each change: see [Production install](/docs/self-hosting/production/#secrets) |
 
 `compose/.env` is not in the backup folder on purpose: keep it apart, in a password manager or another vault. Without it, a restored install needs a new `JWT_SIGNING_KEY`, which makes every access token already issued invalid, and loses every enrolled second factor for good (new `MFA_ENCRYPTION_KEY`).
 
@@ -57,7 +57,7 @@ then copy `backups/` off the server with your tool of choice, after the backup.
 
 `compose/restore.sh` loads a backup into a stack that is stopped and has no volumes yet: a new server, or the same one after its volumes were removed. It never deletes anything itself.
 
-1. **Prepare the code and `compose/.env`.** On a new server, follow [Production install](/self-hosting/production/) up to the start, with the same release as the backup and the saved `compose/.env` rather than new secrets. If `BASEVEO_DOMAIN` points elsewhere for now, start without the production file until the DNS record is moved.
+1. **Prepare the code and `compose/.env`.** On a new server, follow [Production install](/docs/self-hosting/production/) up to the start, with the same release as the backup and the saved `compose/.env` rather than new secrets. If `BASEVEO_DOMAIN` points elsewhere for now, start without the production file until the DNS record is moved.
 2. **Stop the stack**, and, on the same server, remove its volumes once you are sure that nothing in them is needed, for example after a last backup:
    ```bash
    docker compose down

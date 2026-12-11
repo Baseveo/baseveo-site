@@ -4,5 +4,5 @@ dist/
 # Fetched by the build (scripts/sync-readmes.mjs)
 repos/
 # Generated from the READMEs of the service repositories
-src/content/docs/reference/*.md
-src/content/docs/self-hosting/docker-compose.md
+src/content/docs/docs/reference/*.md
+src/content/docs/docs/self-hosting/docker-compose.md

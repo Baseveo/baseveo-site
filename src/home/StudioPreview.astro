@@ -1,0 +1,190 @@
+---
+// A drawing of Studio in HTML, labelled as an illustration, until a screenshot replaces it. The
+// rows are sample data.
+const rows = [
+  { id: 1, owner: '4f1c…a92e', title: 'Buy milk', done: true },
+  { id: 2, owner: '4f1c…a92e', title: 'Write the migration', done: false },
+  { id: 3, owner: 'b07d…1e40', title: 'Invite the team', done: false },
+  { id: 4, owner: 'b07d…1e40', title: 'Turn on the second factor', done: false },
+] as const;
+---
+
+<figure class="window">
+  <div class="chrome" aria-hidden="true">
+    <span></span><span></span><span></span>
+    <em>Studio · my-project</em>
+  </div>
+  <div class="body">
+    <nav class="side" aria-label="Studio sections (illustration)">
+      <span class="current">Tables</span>
+      <span>SQL editor</span>
+      <span>Users</span>
+      <span>Files</span>
+      <span class="schema">public</span>
+      <span class="table">todos</span>
+      <span>projects</span>
+      <span>comments</span>
+    </nav>
+    <div class="main">
+      <div class="head">
+        <strong>todos</strong>
+        <span class="rls">RLS on · own_todos</span>
+        <span class="insert">Insert row</span>
+      </div>
+      <div class="grid">
+        <table>
+          <thead>
+            <tr><th>id</th><th>owner</th><th>title</th><th>done</th></tr>
+          </thead>
+          <tbody>
+            {
+              rows.map((row) => (
+                <tr>
+                  <td>{row.id}</td>
+                  <td class="muted">{row.owner}</td>
+                  <td>{row.title}</td>
+                  <td>{String(row.done)}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <figcaption>Illustration of Studio: tables, SQL editor, users and files in one dashboard.</figcaption>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .window {
+    margin: 0;
+    border-radius: 20px;
+    background: #fff;
+    border: 1px solid var(--line);
+    box-shadow: 0 50px 100px -50px rgb(6 27 45 / 35%);
+    overflow: hidden;
+  }
+  .chrome {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line-soft);
+    background: #fbfcfb;
+  }
+  .chrome span {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #e3e8e5;
+  }
+  .chrome em {
+    margin-left: 16px;
+    font-style: normal;
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+  .body {
+    display: flex;
+    flex-wrap: wrap;
+    min-height: 360px;
+  }
+  .side {
+    flex: 1 1 200px;
+    max-width: 220px;
+    border-right: 1px solid var(--line-soft);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .side span {
+    padding: 8px 12px;
+  }
+  .side .current {
+    border-radius: 8px;
+    background: var(--mint-wash);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .side .schema {
+    margin-top: 18px;
+    padding: 0 12px;
+    font-size: 12px;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .side .table {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .main {
+    flex: 999 1 560px;
+    min-width: 0;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .head {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .head strong {
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .rls {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--mint-wash);
+    color: var(--green-text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .insert {
+    margin-left: auto;
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .grid {
+    overflow-x: auto;
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+  }
+  th {
+    padding: 10px 14px;
+    font-weight: 500;
+    background: #fbfcfb;
+    color: var(--ink-muted);
+  }
+  td {
+    padding: 10px 14px;
+    border-top: 1px solid #eef1ef;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .muted {
+    color: var(--ink-muted);
+  }
+  figcaption {
+    font-size: 13px;
+    color: var(--ink-muted);
+  }
+</style>

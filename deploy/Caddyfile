@@ -1,0 +1,38 @@
+# Serves the built site (dist/) on the website server, as decision 0031 describes: static files
+# only, built elsewhere and copied to /srv/baseveo-site. Caddy gets the HTTPS certificates itself.
+
+www.baseveo.com {
+	redir https://baseveo.com{uri} permanent
+}
+
+baseveo.com {
+	root * /srv/baseveo-site
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+		-Server
+	}
+
+	# Until the repositories open, the documentation stays offline (decision 0031): its pages and
+	# its search index are in dist/ but not served. Remove this block when repositoriesOpen
+	# becomes true in src/home/launch.ts.
+	@documentation path /docs /docs/* /pagefind/*
+	handle @documentation {
+		error 404
+	}
+
+	# Astro puts a hash in the names under /_astro/, so those files never change.
+	@hashed path /_astro/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
+	}
+
+	file_server
+}

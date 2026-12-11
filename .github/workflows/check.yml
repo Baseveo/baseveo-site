@@ -1,6 +1,6 @@
-# Runs on every push to main and every pull request: type checks and builds the site, with the
-# reference pages pointing to the repositories (their READMEs are only fetched to deploy).
-# Nothing is published.
+# Runs on every push to main and every pull request: tests, type checks and builds the site,
+# with the reference pages pointing to the repositories (the READMEs are private until the
+# repositories open). Nothing is published: the site is served by Caddy (decision 0031).
 name: check
 
 on:
@@ -31,5 +31,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm test
       - run: pnpm sync
       - run: pnpm check

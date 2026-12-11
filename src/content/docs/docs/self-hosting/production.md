@@ -5,9 +5,9 @@ sidebar:
   order: 1
 ---
 
-This guide runs the whole stack on one Linux server with Docker Compose, the same stack as [Docker Compose](/self-hosting/docker-compose/), plus Caddy in front of it for HTTPS. Any provider works: a virtual server, a dedicated one, or a machine of your own.
+This guide runs the whole stack on one Linux server with Docker Compose, the same stack as [Docker Compose](/docs/self-hosting/docker-compose/), plus Caddy in front of it for HTTPS. Any provider works: a virtual server, a dedicated one, or a machine of your own.
 
-Each service runs as one instance, on one server: there is no failover. Plan for short interruptions during upgrades, and keep [backups](/self-hosting/backup/).
+Each service runs as one instance, on one server: there is no failover. Plan for short interruptions during upgrades, and keep [backups](/docs/self-hosting/backup/).
 
 ## What you need
 
@@ -71,6 +71,8 @@ ACME_EMAIL=admin@example.com
 
 Caddy obtains a certificate for `BASEVEO_DOMAIN` from Let's Encrypt when it starts, and renews it by itself; `ACME_EMAIL` receives the certificate authority's notices. The DNS record must already point to the server, otherwise the certificate request fails, and the certificate authority limits how often you can retry.
 
+On this domain, Caddy sends the API's routes (`/auth/v1`, `/rest/v1`, `/realtime/v1`, `/storage/v1`, `/meta/v1`, `/healthz`) to the gateway, and everything else to Studio: `https://api.example.com` opens the dashboard.
+
 ### Client addresses and the rate limit
 
 The gateway limits requests per client address: `RATE_LIMIT_PER_MINUTE` (600) in general and `AUTH_RATE_LIMIT_PER_MINUTE` (30) on sign-in and sign-up. Behind a proxy, every request comes from the proxy's address, so all clients would share one limit. The production file therefore sets the gateway's `TRUSTED_PROXIES` to `EDGE_SUBNET`, a small network that only Caddy and the gateway share: the gateway reads the client address from the `X-Forwarded-For` header that Caddy sets, and ignores that header from any other peer.
@@ -94,29 +96,30 @@ SMTP_SENDER=Example <no-reply@example.com>
 
 Set up email before going live. With SMTP configured, sign-up requires a confirmed address, and it answers the same way whether or not an account already exists. Without it, no confirmation or reset email goes out and sign-up tells anyone whether an address has an account. Set up SPF and DKIM for the sender's domain with your email provider, so that the emails are not marked as spam.
 
-## Browsers and Studio
+## Browsers
 
-`CORS_ALLOWED_ORIGINS` lists the origins of the web applications that call the API, comma separated, for example `https://app.example.com`. Studio runs on your own machine, not on the server: to use it against this install, add its origin (`http://localhost:5173` by default) and connect with `https://api.example.com` and the `SERVICE_ROLE_KEY`.
+`CORS_ALLOWED_ORIGINS` lists the origins of the web applications that call the API, comma separated, for example `https://app.example.com`. Studio needs none: its pages call its own server, which calls the gateway.
 
-## Other settings
+## Studio and its password
 
-The Compose files pass the settings above. Others, such as OAuth providers (with `PUBLIC_URL=https://api.example.com`) or `PASSWORD_MIN_LENGTH`, go in a Compose file of your own, added last to `COMPOSE_FILE` so that release upgrades never conflict with it:
-
-```yaml
-# compose/docker-compose.local.yml
-services:
-  auth:
-    environment:
-      PUBLIC_URL: https://api.example.com
-      OAUTH_GITHUB_CLIENT_ID: ${OAUTH_GITHUB_CLIENT_ID}
-      OAUTH_GITHUB_CLIENT_SECRET: ${OAUTH_GITHUB_CLIENT_SECRET}
-```
+Studio is served at the root of `BASEVEO_DOMAIN`, as Supabase Studio is behind Kong. Its server holds the `SERVICE_ROLE_KEY` and calls the gateway with it, so the key never reaches the browser. Studio asks for no password itself: Caddy asks for the dashboard account before any of its pages, with HTTP basic authentication.
 
 ```bash
-export COMPOSE_FILE=compose/docker-compose.yml:compose/docker-compose.production.yml:compose/docker-compose.local.yml
+DASHBOARD_USERNAME=admin
+DASHBOARD_PASSWORD_HASH='$2a$14$...'
 ```
 
-Every setting of a service is listed in its [reference page](/reference/auth/).
+Caddy keeps a hash of the password, not the password. Choose a long password, keep it in your password manager, and hash it:
+
+```bash
+docker run --rm -it caddy:2 caddy hash-password
+```
+
+Paste the hash between single quotes, so that Docker Compose leaves its `$` signs alone. Without these two variables the stack does not start, so that Studio is never served without a password.
+
+Whoever has this password has full control of the database: Studio's SQL editor bypasses row level security. It is one shared account, with no second factor and no record of who did what; accounts of their own come with Baseveo Cloud.
+
+Every setting of a service is listed in its [reference page](/docs/reference/auth/).
 
 ## Start
 
@@ -131,7 +134,7 @@ Every service is `running`. Then, from any machine, with your anon key:
 curl -s https://api.example.com/auth/v1/healthz -H "apikey: $ANON_KEY"
 ```
 
-answers `{"service":"auth","status":"ok",...}`. If Caddy could not get a certificate, `docker compose logs caddy` says why.
+answers `{"service":"auth","status":"ok",...}`. Open `https://api.example.com` in a browser: it asks for the dashboard account, then shows Studio. If Caddy could not get a certificate, `docker compose logs caddy` says why.
 
 Every service restarts with Docker, so with the server, unless you stopped it yourself.
 
@@ -145,8 +148,9 @@ Postgres keeps the database in the `baseveo_postgres-data` volume, the storage s
 - [ ] Only ports 22, 80 and 443 are reachable from outside: `docker compose ps` shows published ports on `caddy` only.
 - [ ] No `change-me` left in `compose/.env`; it is readable by its owner only (`chmod 600`), and a copy is kept outside the server.
 - [ ] `SERVICE_ROLE_KEY` appears in no client application, only `ANON_KEY` does.
+- [ ] Opening `https://api.example.com` asks for the dashboard account, and its password is long and kept in a password manager.
 - [ ] SMTP works: sign up with a real address and receive the confirmation email.
 - [ ] `CORS_ALLOWED_ORIGINS` lists your application's origins and not `*`.
 - [ ] Each table your applications use has RLS enabled, with policies.
-- [ ] Backups run every day, a copy leaves the server, and you have restored one once: see [Backup and restore](/self-hosting/backup/).
-- [ ] You follow the [releases](https://github.com/Baseveo/baseveo-cli/releases) to apply security fixes: see [Upgrading](/self-hosting/upgrading/).
+- [ ] Backups run every day, a copy leaves the server, and you have restored one once: see [Backup and restore](/docs/self-hosting/backup/).
+- [ ] You follow the [releases](https://github.com/Baseveo/baseveo-cli/releases) to apply security fixes: see [Upgrading](/docs/self-hosting/upgrading/).
