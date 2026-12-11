@@ -1,0 +1,71 @@
+# Publishes the site on every push to main (decision 0044): builds dist/ as check.yml does, then
+# copies it with rsync to the website server, where Caddy serves it (decision 0031). On the server,
+# the SSH key of the deploy user is limited by restrict and rrsync to writing in /srv/baseveo-site:
+# it opens no shell and cannot change the server's configuration.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, and never stopped halfway through a copy: a newer push waits for the
+# running one, then publishes its own build.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # A manual run can pick any branch: only main, which every change reaches through a pull
+    # request, is published.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.33.3
+      # No dependency cache here: a cache written by another workflow must not end up in what is
+      # published.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm sync
+      - run: pnpm check
+      - name: Copy the site to the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          # The server's host key is pinned, never read from the server at deployment time, so
+          # that a server answering in its place cannot receive the copy.
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 "$HOME/.ssh"
+          install -m 600 /dev/null "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          # --delay-updates and --delete-after switch the files at the end of the copy, so that
+          # visitors never get a mix of two builds. rrsync roots the destination at
+          # /srv/baseveo-site, hence the empty path after the colon.
+          rsync --recursive --links --times --compress --delete-after --delay-updates \
+            --chmod=D755,F644 \
+            --rsh "ssh -i $HOME/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            dist/ deploy@baseveo.com:
+      - name: Check that the site answers
+        run: |
+          curl --fail --silent --show-error --output /dev/null https://baseveo.com/
+          # Until the repositories open, the documentation must stay offline (decision 0031).
+          # Remove this check with the /docs block of deploy/Caddyfile.
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' https://baseveo.com/docs/)
+          if [ "$status" != "404" ]; then
+            echo "::error::https://baseveo.com/docs/ answers $status instead of 404 while the repositories are private."
+            exit 1
+          fi
