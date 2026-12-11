@@ -37,7 +37,7 @@ const features = [
   },
   {
     title: 'Studio and CLI',
-    text: 'A dashboard for tables, SQL, users and files. A CLI for a local stack per project and migrations.',
+    text: 'A dashboard for tables, SQL, the schema, policies, users and files. A CLI for a local stack per project and migrations.',
   },
   {
     title: 'Ready for what comes next',
@@ -343,7 +343,7 @@ const questions = [
           <a href={links.license}>Apache-2.0 license</a>
         </div>
       </div>
-      <div class="wrap legal">© {year} Baseveo. Open source under Apache-2.0.</div>
+      <div class="wrap legal">© {year} Baseveo. {repositoriesOpen ? 'Open source under Apache-2.0.' : 'Open source under Apache-2.0 at release.'}</div>
     </footer>
   </body>
 </html>

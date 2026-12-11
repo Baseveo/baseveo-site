@@ -17,10 +17,10 @@ baseveo.com {
 		-Server
 	}
 
-	# Until the repositories open, the documentation stays offline (decision 0031): its pages and
-	# its search index are in dist/ but not served. Remove this block when repositoriesOpen
-	# becomes true in src/home/launch.ts.
-	@documentation path /docs /docs/* /pagefind/*
+	# Until the repositories open, the documentation stays offline (decision 0031): its pages, its
+	# search index and the sitemap that lists them are in dist/ but not served. Remove this block
+	# when repositoriesOpen becomes true in src/home/launch.ts.
+	@documentation path /docs /docs/* /pagefind/* /sitemap-index.xml /sitemap-0.xml
 	handle @documentation {
 		error 404
 	}

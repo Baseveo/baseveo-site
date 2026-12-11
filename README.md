@@ -18,7 +18,7 @@ pnpm check     # type checks and builds into dist/
 
 ## Publishing
 
-The built `dist/` folder is copied to a small OVHcloud server, where Caddy serves it with `deploy/Caddyfile` (decision 0031). The server builds nothing and runs no Node.js. Until the repositories open, the Caddyfile answers 404 under `/docs` and `/pagefind`: only the home page is online. When they open, set `repositoriesOpen` to true and remove that block in the same change.
+The built `dist/` folder is copied to a small OVHcloud server, where Caddy serves it with `deploy/Caddyfile` (decision 0031). The server builds nothing and runs no Node.js. Until the repositories open, the Caddyfile answers 404 under `/docs` and `/pagefind` and for the sitemap that lists them: only the home page is online, and every missing page gets `src/pages/404.astro`. When they open, set `repositoriesOpen` to true and remove that block in the same change.
 
 ## License
 
