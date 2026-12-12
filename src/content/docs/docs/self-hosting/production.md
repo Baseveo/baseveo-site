@@ -81,6 +81,14 @@ The gateway limits requests per client address: `RATE_LIMIT_PER_MINUTE` (600) in
 
 If you already run another reverse proxy on the server instead of Caddy, leave out the production file's Caddy service, keep the gateway unpublished or published on `127.0.0.1` only, and set `TRUSTED_PROXIES` to the address your proxy connects from. Make sure the proxy replaces `X-Forwarded-For` rather than passing on the one the client sent, or appends the client address to it: the gateway reads the header from the right.
 
+Give that proxy, and any load balancer in front of the gateway, room for 16 KB request headers: an access token fits in 8 KB today, and the extra room keeps a later change of keys or algorithms from depending on the last few hundred bytes. For nginx, whose default is 8 KB per header line:
+
+```nginx
+large_client_header_buffers 4 16k;
+```
+
+Caddy accepts much larger headers by default.
+
 ## Email
 
 ```bash
@@ -109,7 +117,13 @@ DASHBOARD_USERNAME=admin
 DASHBOARD_PASSWORD_HASH='$2a$14$...'
 ```
 
-Caddy keeps a hash of the password, not the password. Choose a long password, keep it in your password manager, and hash it:
+Generate the password rather than choosing one, and keep it in your password manager:
+
+```bash
+openssl rand -base64 24
+```
+
+Caddy does not limit how many passwords a client may try; 24 random bytes are too many to guess. Caddy keeps a hash of the password, not the password: hash it, pasting the generated password when asked:
 
 ```bash
 docker run --rm -it caddy:2 caddy hash-password
@@ -118,6 +132,42 @@ docker run --rm -it caddy:2 caddy hash-password
 Paste the hash between single quotes, so that Docker Compose leaves its `$` signs alone. Without these two variables the stack does not start, so that Studio is never served without a password.
 
 Whoever has this password has full control of the database: Studio's SQL editor bypasses row level security. It is one shared account, with no second factor and no record of who did what; accounts of their own come with Baseveo Cloud.
+
+### Allowed addresses
+
+To keep Studio away from the rest of the internet, list the addresses or ranges that may reach it, space separated:
+
+```bash
+DASHBOARD_ALLOWED_IPS=203.0.113.4 198.51.100.0/24
+```
+
+Caddy answers 403 to any other address before asking for the password, so a refused request also costs the server no password check. The API's routes are not affected. Left empty, Studio is reachable from anywhere.
+
+Caddy checks the address the connection comes from. If another proxy or a CDN sits in front of Caddy, every request comes from that proxy: list the proxy's addresses, and restrict who reaches Studio on the proxy itself.
+
+### Studio through an SSH tunnel
+
+The strictest setup only lets the server itself reach Studio, and you reach it through SSH. On the server, find its own address, the first one printed by:
+
+```bash
+hostname -I
+```
+
+and allow only that address, for example:
+
+```bash
+DASHBOARD_ALLOWED_IPS=203.0.113.10
+```
+
+Do not use `127.0.0.1`: Docker hands a connection from the server's loopback to Caddy from the address of its own network, so Caddy never sees `127.0.0.1`. A connection to the server's own address keeps that address.
+
+Then, on your machine, open the tunnel and leave it running:
+
+```bash
+ssh -N -L 8443:203.0.113.10:443 you@203.0.113.10
+```
+
+Caddy only serves the certificate of `BASEVEO_DOMAIN`, so the browser must use that name: add `127.0.0.1 api.example.com` to `/etc/hosts` on your machine, and open `https://api.example.com:8443`. While that line is there, this machine sends its own calls to `https://api.example.com` to itself, where nothing answers: remove the line when you are done.
 
 Every setting of a service is listed in its [reference page](/docs/reference/auth/).
 
@@ -148,7 +198,7 @@ Postgres keeps the database in the `baseveo_postgres-data` volume, the storage s
 - [ ] Only ports 22, 80 and 443 are reachable from outside: `docker compose ps` shows published ports on `caddy` only.
 - [ ] No `change-me` left in `compose/.env`; it is readable by its owner only (`chmod 600`), and a copy is kept outside the server.
 - [ ] `SERVICE_ROLE_KEY` appears in no client application, only `ANON_KEY` does.
-- [ ] Opening `https://api.example.com` asks for the dashboard account, and its password is long and kept in a password manager.
+- [ ] Opening `https://api.example.com` asks for the dashboard account, or answers 403 outside `DASHBOARD_ALLOWED_IPS`; its password was generated with `openssl rand -base64 24` and is kept in a password manager.
 - [ ] SMTP works: sign up with a real address and receive the confirmation email.
 - [ ] `CORS_ALLOWED_ORIGINS` lists your application's origins and not `*`.
 - [ ] Each table your applications use has RLS enabled, with policies.
