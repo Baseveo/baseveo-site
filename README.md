@@ -16,6 +16,8 @@ pnpm test      # unit tests
 pnpm check     # type checks and builds into dist/
 ```
 
+For a complete private preview, use `pnpm sync .. --strict` with all nine source repositories checked out next to this one. Missing or empty README files abort the build before any page is replaced. A normal private build still permits missing checkouts. Once `repositoriesOpen` is true, the default command retrieves missing public README files from GitHub without credentials and fails on download errors.
+
 ## Publishing
 
 The built `dist/` folder is copied to a small OVHcloud server, where Caddy serves it with `deploy/Caddyfile`. The server builds nothing and runs no Node.js. Until the repositories open, the Caddyfile answers 404 under `/docs` and `/pagefind` and for the sitemap that lists them: only the home page is online, and every missing page gets `src/pages/404.astro`. When they open, set `repositoriesOpen` to true, remove that block and the `/docs` check of the `deploy` workflow in the same change.

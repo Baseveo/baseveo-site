@@ -1,12 +1,15 @@
 // Turns the README of each Baseveo repository into a reference page, so that the API is
 // documented in one place: next to its code. Usage: node scripts/sync-readmes.mjs [folder],
 // where folder holds the repositories side by side (default: repos/; ../ works for a local
-// checkout of every repository). A missing README gives a
-// page that links to the repository, so that the site still builds.
+// checkout of every repository). Open builds require all reference content.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const source = process.argv[2] ?? 'repos';
+import { repositoriesOpen } from '../src/home/launch.ts';
+
+const args = process.argv.slice(2);
+const offline = args.includes('--strict');
+const source = args.find(arg => arg !== '--strict') ?? 'repos';
 const pages = [
   { repo: 'baseveo-gateway', out: 'docs/reference/gateway.md', title: 'Gateway', description: 'Routes, API keys, tokens and rate limits.' },
   { repo: 'baseveo-auth', out: 'docs/reference/auth.md', title: 'Auth API', description: 'Sign-up, sign-in, OAuth, magic links, second factor, administration.' },
@@ -25,17 +28,32 @@ function absoluteLinks(markdown, repo) {
     `](https://github.com/Baseveo/${repo}/blob/main/${target.replace(/^\.\//, '')})`);
 }
 
+// Resolve all inputs before replacing a single page. CI without sibling
+// checkouts may fetch public READMEs only after the repositories open.
+const resolved = [];
 for (const page of pages) {
   const readme = join(source, page.repo, 'README.md');
   const repoURL = `https://github.com/Baseveo/${page.repo}`;
-  let body;
+  let content;
   if (existsSync(readme)) {
-    // The README's own title becomes the page title.
-    body = absoluteLinks(readFileSync(readme, 'utf8').replace(/^# .*\n+/, ''), page.repo);
+    content = readFileSync(readme, 'utf8');
+  } else if (offline) {
+    throw new Error(`Missing reference source: ${readme}`);
+  } else if (repositoriesOpen) {
+    const url = `https://raw.githubusercontent.com/Baseveo/${page.repo}/main/README.md`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'error' });
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    content = await response.text();
   } else {
     console.warn(`${readme} not found: page ${page.out} links to the repository`);
-    body = `See the README of [${page.repo}](${repoURL}).\n`;
+    content = `See the README of [${page.repo}](${repoURL}).\\n`;
   }
+  const body = absoluteLinks(content.replace(/^# .*\\n+/, ''), page.repo);
+  if (!body.trim()) throw new Error(`Empty reference source: ${readme}`);
+  resolved.push({ page, repoURL, body });
+}
+
+for (const { page, repoURL, body } of resolved) {
   const front = [
     '---',
     `title: ${JSON.stringify(page.title)}`,
