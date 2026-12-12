@@ -11,30 +11,31 @@ Each service runs as one instance, on one server: there is no failover. Plan for
 
 ## What you need
 
-- A Linux server with Docker Engine and the Compose plugin, version 2.24 or later (`docker compose version`). Size its disk for the database, the uploaded files and a few local backups.
+- A Linux server with Docker Engine and the Compose plugin, version 2.24.4 or later (`docker compose version`). Size its disk for the database, the uploaded files and a few local backups.
 - A domain name for the API, for example `api.example.com`, with an `A` record (and `AAAA` for IPv6) pointing to the server.
 - Ports 80 and 443 open to the internet, TCP, plus 443 UDP for HTTP/3. Port 80 is needed for the certificate and redirects to HTTPS. Nothing else needs to be reachable, except SSH for you.
 - An SMTP account to send email: your provider's, or a transactional email service.
 
 Docker opens the ports it publishes in the firewall by itself, bypassing tools such as `ufw`. The production files only publish Caddy's ports 80 and 443: do not add `ports` to any other service.
 
-## Get the code
+## Get the release
 
-The Compose stack builds each service from its repository, cloned next to `baseveo-infra`. Check out the same release everywhere; the [releases of `baseveo-cli`](https://github.com/Baseveo/baseveo-cli/releases) list them.
+Use the Infra tag named in the [CLI release](https://github.com/Baseveo/baseveo-cli/releases) or in your private pilot instructions. You need Git and permission to read the release and its images. For private images, sign in to GHCR with your own package read access first. Run the following in Bash. Enter an actual version, including the leading `v`.
 
 ```bash
-version=v1.0.0
-mkdir baseveo && cd baseveo
-for repo in baseveo-infra baseveo-gateway baseveo-auth baseveo-rest baseveo-realtime baseveo-storage baseveo-meta; do
-  git clone --branch "$version" "https://github.com/Baseveo/$repo.git"
-done
-cd baseveo-infra
+set -e
+read -r -p "Baseveo release tag: " version
+git clone --branch "$version" --single-branch https://github.com/Baseveo/baseveo-infra.git || exit 1
+cd baseveo-infra || exit 1
 ```
 
-Every command below runs from `baseveo-infra`. To avoid repeating both Compose files, export them once per shell (or in the profile of the account that runs Baseveo):
+All server commands run from this directory. The production overlay supplies Caddy and the release overlay selects the published application images, including Studio. PostgreSQL builds from this checkout. Repeat these exports in every new shell, including for backup and recovery. Confirm the selected tag matches the release you chose.
 
 ```bash
-export COMPOSE_FILE=compose/docker-compose.yml:compose/docker-compose.production.yml
+export COMPOSE_FILE=compose/docker-compose.yml:compose/docker-compose.production.yml:compose/docker-compose.release.yml
+BASEVEO_VERSION=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD) || exit 1
+export BASEVEO_VERSION
+echo "$BASEVEO_VERSION"
 ```
 
 ## Secrets
@@ -57,7 +58,7 @@ Replace every `change-me` value in `compose/.env`:
 The signing key pair combines ML-DSA-65 and Ed25519, which OpenSSL cannot produce; the auth service prints both lines, ready to paste:
 
 ```bash
-docker run --rm $(docker build -q ../baseveo-auth) generate-signing-key
+docker run --rm "ghcr.io/baseveo/baseveo-auth:${BASEVEO_VERSION:?select the Infra release first}" generate-signing-key
 ```
 
 Keep a copy of `compose/.env` outside the server, for example in a password manager: a backup cannot be used without it. Losing `JWT_SIGNING_KEY` invalidates every access token already issued; losing `MFA_ENCRYPTION_KEY` makes every enrolled second factor unusable, for good.
@@ -97,7 +98,7 @@ SMTP_HOST=smtp.example.com
 SMTP_PORT=587
 SMTP_USERNAME=...
 SMTP_PASSWORD=...
-SMTP_SENDER=Example <no-reply@example.com>
+SMTP_SENDER='Example <no-reply@example.com>'
 ```
 
 `SITE_URL` is the page of your application that the links in emails open (confirmation, password reset, sign-in link); `ADDITIONAL_REDIRECT_URLS` lists other origins they may open, comma separated. Port 587 uses STARTTLS, 465 TLS from the start; credentials are only sent over an encrypted connection.
@@ -174,11 +175,14 @@ Every setting of a service is listed in its [reference page](/docs/reference/aut
 ## Start
 
 ```bash
-docker compose up --build -d
+docker compose config --quiet
+docker compose pull gateway auth rest realtime storage meta studio caddy
+docker compose build postgres
+docker compose up -d --no-build
 docker compose ps
 ```
 
-Every service is `running`. Then, from any machine, with your anon key:
+Check the application image digests against the release manifest. Every service should be `running`. Then, from any machine, with your anon key:
 
 ```bash
 curl -s https://api.example.com/auth/v1/healthz -H "apikey: $ANON_KEY"

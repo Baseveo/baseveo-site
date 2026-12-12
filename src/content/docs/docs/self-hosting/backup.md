@@ -17,7 +17,7 @@ A Baseveo install keeps its data in two places that only make sense together: th
 
 ## Back up
 
-From `baseveo-infra`, with the stack running:
+From the tagged Infra checkout with the stack running, repeat the [release exports](/docs/self-hosting/production/#get-the-release) for this shell. Scheduled jobs also need these values.
 
 ```bash
 compose/backup.sh
@@ -35,11 +35,11 @@ The backup holds your users' data, password hashes and sessions included: protec
 
 ### Every day, and off the server
 
-A backup that stays on the server is lost with it. Schedule the script, and copy the folder elsewhere: another server, or an object storage bucket of another provider or region, encrypted. Tools such as [restic](https://restic.net) or [Borg](https://www.borgbackup.org) encrypt, deduplicate and prune old copies. For example, with cron, every night at 3:00 and keeping 7 local backups:
+A backup that stays on the server is lost with it. Schedule the script, and copy the folder elsewhere: another server, or an object storage bucket of another provider or region, encrypted. Tools such as [restic](https://restic.net) or [Borg](https://www.borgbackup.org) encrypt, deduplicate and prune old copies. For example, with cron, every night at 3:00 with retention managed separately:
 
 ```bash
 # crontab -e of the account that runs Baseveo
-0 3 * * * cd /srv/baseveo/baseveo-infra && compose/backup.sh >>backups/backup.log 2>&1 && ls -1d backups/2* | head -n -7 | xargs -r rm -r
+0 3 * * * cd /srv/baseveo/baseveo-infra && export COMPOSE_FILE=compose/docker-compose.yml:compose/docker-compose.production.yml:compose/docker-compose.release.yml && BASEVEO_VERSION=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD) && export BASEVEO_VERSION && mkdir -p backups && compose/backup.sh >>backups/backup.log 2>&1
 ```
 
 then copy `backups/` off the server with your tool of choice, after the backup.
@@ -57,11 +57,12 @@ then copy `backups/` off the server with your tool of choice, after the backup.
 
 `compose/restore.sh` loads a backup into a stack that is stopped and has no volumes yet: a new server, or the same one after its volumes were removed. It never deletes anything itself.
 
-1. **Prepare the code and `compose/.env`.** On a new server, follow [Production install](/docs/self-hosting/production/) up to the start, with the same release as the backup and the saved `compose/.env` rather than new secrets. If `BASEVEO_DOMAIN` points elsewhere for now, start without the production file until the DNS record is moved.
-2. **Stop the stack**, and, on the same server, remove its volumes once you are sure that nothing in them is needed, for example after a last backup:
+1. **Prepare a fresh host** with the matching Infra tag and saved `compose/.env`. Follow [Production install](/docs/self-hosting/production/) through the environment exports. Keep the original host and volumes intact. Use an isolated test domain and test mail delivery during drills.
+2. **Prepare the images** without starting the application. Check the directory and project name before proceeding. The target must have no existing project volumes.
    ```bash
-   docker compose down
-   docker volume rm baseveo_postgres-data baseveo_storage-data
+   docker compose config --quiet
+   docker compose pull gateway auth rest realtime storage meta studio caddy
+   docker compose build postgres
    ```
 3. **Restore:**
    ```bash
@@ -74,4 +75,4 @@ The services find their migrations already applied, and apply only those of a ne
 
 ## Test your restores
 
-A backup you never restored is a hope. Once after installing, and then regularly, for example every quarter, restore the latest backup on another machine with Docker: clone the same release, copy `compose/.env` and the backup folder, run `compose/restore.sh`, then `docker compose -f compose/docker-compose.yml up --build -d` (without the production file, which would ask for the real domain's certificate). Check that you can sign in with a known account, that your tables hold recent rows, and that a file downloads. Then remove that test machine's data: it is a full copy of production.
+A backup you never restored is a hope. Rehearse the full procedure above on an isolated host after installation and regularly thereafter. Compare file hashes, sign in with a test account, exercise MFA and verify the same policies and rows. Record the recovery time and the age of the restored data. Keep test data isolated until the drill is complete.

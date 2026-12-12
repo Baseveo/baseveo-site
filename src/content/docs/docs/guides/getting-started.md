@@ -53,14 +53,25 @@ baseveo gen types -o src/database.ts   # zod schemas and types of your tables
 
 ## Call it from your app
 
+From the root of your TypeScript application, install the SDK and the Zod dependency imported by the generated types. For a private preview, verify the supplied SDK tarball against the pilot checksum and use `npm install ./baseveo-sdk.tgz zod` with its actual local filename instead of the public command.
+
+```bash
+npm install @baseveo/baseveo-js zod
+```
+
+This example assumes the local default, without mandatory email confirmation. On a server with confirmation enabled, confirm the email and sign in before inserting a row.
+
 ```ts
 import { createClient } from '@baseveo/baseveo-js';
 import { todosRow } from './database';
 
 const baseveo = createClient({ url: 'http://localhost:54400', apiKey: '<anon key>' });
 
-await baseveo.auth.signUp({ email: 'alice@example.com', password: 'correct horse battery' });
-await baseveo.from('todos').insert({ title: 'milk' });
+const signup = await baseveo.auth.signUp({ email: 'alice@example.com', password: 'correct horse battery' });
+if (signup.error) throw signup.error;
+if (!signup.data) throw new Error('Confirm your email and sign in first.');
+const inserted = await baseveo.from('todos').insert({ title: 'milk' });
+if (inserted.error) throw inserted.error;
 const { data, error } = await baseveo.from('todos', todosRow).select(); // only Alice's rows
 ```
 
