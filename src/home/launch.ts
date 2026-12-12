@@ -1,6 +1,6 @@
 /**
- * What the home page may link to. Decision 0031 puts the home page online before the
- * repositories open, and the documentation only once they do: until then the page links to no
+ * What the home page may link to. The home page is online before the repositories open,
+ * and the documentation only once they do, since its reference pages come from their READMEs: until then the page links to no
  * repository and no page under /docs, and speaks of the open source release as coming.
  *
  * When the repositories open, set `repositoriesOpen` to true and remove the /docs block from

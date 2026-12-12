@@ -1,5 +1,5 @@
-# Publishes the site on every push to main (decision 0044): builds dist/ as check.yml does, then
-# copies it with rsync to the website server, where Caddy serves it (decision 0031). On the server,
+# Publishes the site on every push to main: builds dist/ as check.yml does, then
+# copies it with rsync to the website server, where Caddy serves it. On the server,
 # the SSH key of the deploy user is limited by restrict and rrsync to writing in /srv/baseveo-site:
 # it opens no shell and cannot change the server's configuration.
 name: deploy
@@ -62,7 +62,7 @@ jobs:
       - name: Check that the site answers
         run: |
           curl --fail --silent --show-error --output /dev/null https://baseveo.com/
-          # Until the repositories open, the documentation must stay offline (decision 0031).
+          # Until the repositories open, the documentation must stay offline.
           # Remove this check with the /docs block of deploy/Caddyfile.
           status=$(curl --silent --output /dev/null --write-out '%{http_code}' https://baseveo.com/docs/)
           if [ "$status" != "404" ]; then

@@ -17,7 +17,7 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
     labels: [dependencies]
-  # actions and reusable workflows, pinned by SHA (decision 0027)
+  # actions and reusable workflows, pinned by SHA
   - package-ecosystem: github-actions
     directory: /
     schedule:

@@ -2,7 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
-// Served by Caddy at baseveo.com (decision 0031): the home page is src/pages/index.astro, and the
+// Served by Caddy at baseveo.com: the home page is src/pages/index.astro, and the
 // documentation lives under /docs, because its pages sit in src/content/docs/docs/.
 export default defineConfig({
   site: 'https://baseveo.com',

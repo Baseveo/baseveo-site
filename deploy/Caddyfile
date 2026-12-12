@@ -1,4 +1,4 @@
-# Serves the built site (dist/) on the website server, as decision 0031 describes: static files
+# Serves the built site (dist/) on the website server (baseveo-docs/website-server.md): static files
 # only, built elsewhere and copied to /srv/baseveo-site. Caddy gets the HTTPS certificates itself.
 
 www.baseveo.com {
@@ -17,7 +17,7 @@ baseveo.com {
 		-Server
 	}
 
-	# Until the repositories open, the documentation stays offline (decision 0031): its pages, its
+	# Until the repositories open, the documentation stays offline: its pages, its
 	# search index and the sitemap that lists them are in dist/ but not served. Remove this block
 	# when repositoriesOpen becomes true in src/home/launch.ts.
 	@documentation path /docs /docs/* /pagefind/* /sitemap-index.xml /sitemap-0.xml
