@@ -4,17 +4,21 @@
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
+import logoDark from '../assets/logo-dark.svg';
 import logoLight from '../assets/logo-light.svg';
 import symbol from '../assets/symbol.svg';
 import { highlight } from './highlight';
 import { links, repositoriesOpen } from './launch';
 import { errorSample } from './samples';
 import SdkTabs from './SdkTabs.astro';
+import RequestFlow from './RequestFlow.astro';
+import Cloud from './Cloud.astro';
+import Stack from './Stack.astro';
 import StudioPreview from './StudioPreview.astro';
 
 const title = 'Baseveo: your database is the backend';
 const description =
-  'An open source backend on Postgres: auth, a generated REST API, realtime and file storage, with access rules written as Postgres policies.';
+  `A Postgres backend built in France with auth, REST, realtime and file storage. ${repositoriesOpen ? 'Self-host under Apache-2.0.' : 'Open source release coming soon.'} Baseveo Cloud is coming to France.`;
 const canonical = new URL('/', Astro.site).href;
 const year = new Date().getFullYear();
 
@@ -51,7 +55,7 @@ const steps = [
     command: 'baseveo init && baseveo start',
     text: 'Postgres and every service on your machine, one stack per project.',
   },
-  { title: 'Write a migration', command: 'baseveo migration new todos', text: 'Plain SQL: your table and the policies that guard it.' },
+  { title: 'Write a migration', command: 'baseveo migration new todos', text: 'Create a migration file, then write the SQL for your table and its access policies.' },
   { title: 'Apply it', command: 'baseveo db push', text: 'The REST API serves the new table at once.' },
   {
     title: 'Generate the types',
@@ -108,77 +112,81 @@ const questions = [
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta name="theme-color" content="#F7F8F5" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <script is:inline>
+      try {
+        if (localStorage.getItem('baseveo-theme') === 'night') {
+          document.documentElement.dataset.night = '';
+        }
+      } catch { /* Storage is optional. */ }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="nav wrap">
-      <a href="/" class="brand"><img src={logoLight.src} alt="Baseveo" width="118" height="34" /></a>
+      <a href="/" class="brand"><img class="night-logo" src={logoDark.src} alt="Baseveo" width="118" height="34" /><img class="day-logo" src={logoLight.src} alt="Baseveo" width="118" height="34" /></a>
       <nav aria-label="Main">
         <a href="#product">Product</a>
         {repositoriesOpen && <a href={links.docs}>Docs</a>}
-        {repositoriesOpen && <a href={links.selfHosting}>Self-hosting</a>}
-        <a href="#hosting">Cloud <span class="pill">soon</span></a>
-        <a href="#questions">Questions</a>
+        <a href="#self-host">Self-hosting</a>
+        <a href="#sdk">SDK</a>
+        <a href="#questions">FAQ</a>
       </nav>
-      {
-        repositoriesOpen ? (
-          <a class="button dark small" href={links.gettingStarted}>Get started</a>
-        ) : (
-          <span class="soon">Open source release coming soon</span>
-        )
-      }
+      <div class="tools">
+        <button type="button" class="theme" aria-label="Night mode" title="Night mode" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="moon" d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10ZM18 2v5m-2.5-2.5h5"/>
+            <g class="sun">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+            </g>
+          </svg>
+        </button>
+        <a class="button dark small" href="#hosting">Baseveo Cloud <span aria-hidden="true">↘</span></a>
+      </div>
     </header>
 
     <main id="main">
-      <section class="hero wrap">
-        <span class="badge">Open source backend · {repositoriesOpen ? 'Apache-2.0' : 'coming soon'}</span>
-        <h1>Your database<br />is the backend.</h1>
-        <p class="lead">
-          Baseveo puts auth, a REST API, realtime and file storage in front of one Postgres database. Access rules are
-          Postgres policies, and every service obeys them.
-        </p>
-        <div class="actions">
-          {
-            repositoriesOpen ? (
-              <>
-                <a class="button accent" href={links.gettingStarted}>Start a project</a>
-                <a class="button outline" href={links.docs}>Read the docs</a>
-              </>
-            ) : (
-              <>
-                <a class="button accent" href="#product">See how it works</a>
-                <a class="button outline" href="#hosting">Self-host or cloud</a>
-              </>
-            )
-          }
+      <section class="hero">
+        <div class="wrap intro">
+          <div class="copy">
+            <span class="badge">Built in France · {repositoriesOpen ? 'Open source' : 'Open source soon'}</span>
+            <h1>Your database<br />is the <span>backend.</span></h1>
+            <p class="lead">
+              Auth, REST, realtime and files on one Postgres database. Baseveo Cloud will manage it for you in France. You can also {repositoriesOpen ? 'self-host today.' : 'self-host the full stack when the source opens.'}
+            </p>
+            <div class="actions">
+              <a class="button accent" href="#hosting">Explore Cloud <span aria-hidden="true">→</span></a>
+              <a class="button outline" href={repositoriesOpen ? links.gettingStarted : '#studio'}>
+                {repositoriesOpen ? 'Get started' : 'Try the demo'}
+              </a>
+            </div>
+          </div>
+          <div class="art">
+            <Stack />
+            <button type="button" class="motion" aria-label="Pause animations" title="Pause animations" hidden>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path class="pause" d="M4 3h3v10H4zm5 0h3v10H9z"/>
+                <path class="play" d="M4 2l10 6-10 6z"/>
+              </svg>
+            </button>
+          </div>
         </div>
-        <p class="command">$ baseveo init &amp;&amp; baseveo start</p>
       </section>
 
-      <section class="wrap block" aria-label="Studio">
+      <section class="wrap block" id="studio" aria-label="Studio">
         <StudioPreview />
       </section>
 
-      <section class="wrap block" id="product" aria-labelledby="architecture-title">
-        <div class="architecture">
-          <h2 id="architecture-title" class="visually-hidden">How the services fit together</h2>
-          <ol class="flow">
-            <li class="node plain">Your app + SDK</li>
-            <li class="arrow" aria-hidden="true"></li>
-            <li class="node dark">Gateway</li>
-            <li class="arrow" aria-hidden="true"></li>
-            <li class="services">
-              <span>Auth</span><span>REST</span><span>Realtime</span><span>Storage</span>
-            </li>
-            <li class="arrow" aria-hidden="true"></li>
-            <li class="node accent">Postgres + RLS</li>
-          </ol>
-          <p>The services never decide who sees what. Postgres does, with the policies you write.</p>
-        </div>
+      <section class="wrap block" id="hosting" aria-label="Baseveo Cloud and self-hosting">
+        <Cloud />
       </section>
 
-      <section class="wrap block stack">
+      <section class="wrap block" id="product" aria-labelledby="architecture-title">
+        <RequestFlow />
+      </section>
+
+      <section class="wrap block stack" id="sdk">
         <div class="heading">
           <span class="eyebrow">One client</span>
           <h2>The whole backend, from one SDK.</h2>
@@ -198,23 +206,25 @@ const questions = [
         }
       </section>
 
-      <section class="wrap block stack">
+      <section class="wrap block stack" id="local">
         <div class="heading">
           <span class="eyebrow">Four commands</span>
           <h2>From an empty folder to a typed API.</h2>
         </div>
-        <ol class="steps">
-          {
-            steps.map((step, index) => (
+        <div class="terminal">
+          <div class="bar"><span>~/my-project</span> CLI walkthrough</div>
+          <ol class="steps">
+            {steps.map((step, index) => (
               <li>
-                <span class="dot">{index + 1}</span>
-                <h3>{step.title}</h3>
-                <code>{step.command}</code>
-                <p>{step.text}</p>
+                <button type="button" aria-pressed={index === 0} data-description={step.text}>
+                  <span>{index + 1}. {step.title}</span>
+                  <code>{step.command}</code>
+                </button>
               </li>
-            ))
-          }
-        </ol>
+            ))}
+          </ol>
+          <p role="status">{steps[0].text}</p>
+        </div>
       </section>
 
       <section class="wrap block errors">
@@ -228,47 +238,6 @@ const questions = [
         </div>
         <div class="code-light">
           <pre set:html={highlight(errorSample)} />
-        </div>
-      </section>
-
-      <section class="wrap block" id="hosting">
-        <div class="hosting">
-          <h2>{repositoriesOpen ? 'Self-host today. Cloud in Europe, soon.' : 'Self-host it, or let us run it in Europe.'}</h2>
-          <div class="offers">
-            <div class="offer">
-              <div class="offer-head">
-                <h3>Self-hosted</h3>
-                {
-                  repositoriesOpen ? (
-                    <span class="status available">Available</span>
-                  ) : (
-                    <span class="status">At release</span>
-                  )
-                }
-              </div>
-              <p class="offer-lead">Every feature, on your own server.</p>
-              <ul>
-                <li>Docker Compose with Caddy for HTTPS</li>
-                <li>Backup and restore scripts</li>
-                <li>A documented upgrade path</li>
-                <li>Apache-2.0, nothing reserved for the cloud</li>
-              </ul>
-              {repositoriesOpen && <a class="offer-link" href={links.selfHosting}>Production install guide</a>}
-            </div>
-            <div class="offer later">
-              <div class="offer-head">
-                <h3>Baseveo Cloud</h3>
-                <span class="status">Coming soon</span>
-              </div>
-              <p class="offer-lead">The same services, run for you.</p>
-              <ul>
-                <li>Hosted in the European Union</li>
-                <li>One isolated stack per project</li>
-                <li>Nothing to install or upgrade</li>
-                <li>The same SDK and CLI as on your laptop</li>
-              </ul>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -296,7 +265,10 @@ const questions = [
               <a class="button outline" href={links.dockerCompose}>Self-host with Docker</a>
             </div>
           ) : (
-            <p class="lead">The source opens soon, under Apache-2.0.</p>
+            <div class="actions">
+              <a class="button accent" href="#hosting">Explore Baseveo Cloud <span aria-hidden="true">↑</span></a>
+              <a class="button outline" href="#self-host">Self-hosting</a>
+            </div>
           )
         }
       </section>
@@ -305,8 +277,8 @@ const questions = [
     <footer>
       <div class="wrap footer-grid">
         <div class="footer-brand">
-          <img src={logoLight.src} alt="Baseveo" width="104" height="30" />
-          <span>The open source backend on Postgres.</span>
+          <img class="night-logo" src={logoDark.src} alt="Baseveo" width="118" height="34" /><img class="day-logo" src={logoLight.src} alt="Baseveo" width="104" height="30" />
+          <span>Built in France on Postgres.</span>
         </div>
         <div>
           <span class="footer-title">Product</span>
@@ -345,12 +317,78 @@ const questions = [
       </div>
       <div class="wrap legal">© {year} Baseveo. {repositoriesOpen ? 'Open source under Apache-2.0.' : 'Open source under Apache-2.0 at release.'}</div>
     </footer>
+    <script>
+      const root = document.documentElement;
+      const theme = document.querySelector<HTMLButtonElement>('.theme')!;
+      theme.hidden = false;
+      function syncTheme() {
+        const night = root.hasAttribute('data-night');
+        theme.setAttribute('aria-pressed', String(night));
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', night ? '#04101e' : '#ffffff');
+      }
+      syncTheme();
+      theme.addEventListener('click', () => {
+        const change = () => {
+          const night = root.toggleAttribute('data-night');
+          syncTheme();
+          try {
+            localStorage.setItem('baseveo-theme', night ? 'night' : 'day');
+          } catch { /* Keep the current theme for this page. */ }
+        };
+        if (!document.startViewTransition || root.hasAttribute('data-paused') ||
+            matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          change();
+          return;
+        }
+        const rect = theme.getBoundingClientRect();
+        root.style.setProperty('--origin', `${rect.left + rect.width / 2}px ${rect.top + rect.height / 2}px`);
+        document.startViewTransition(change);
+      });
+
+      const commands = document.querySelectorAll<HTMLButtonElement>('.terminal button');
+      for (const command of commands) {
+        command.addEventListener('click', () => {
+          for (const item of commands) item.setAttribute('aria-pressed', String(item === command));
+          document.querySelector('.terminal p')!.textContent = command.dataset.description!;
+        });
+      }
+
+      const motion = document.querySelector<HTMLButtonElement>('.motion')!;
+      motion.hidden = false;
+      motion.addEventListener('click', () => {
+        const paused = document.documentElement.toggleAttribute('data-paused');
+        motion.title = paused ? 'Play animations' : 'Pause animations';
+        motion.setAttribute('aria-label', motion.title);
+      });
+
+      // Reveal sections only once. Skip the effect for direct anchor navigation.
+      const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          // Keep the diagram eligible for playback if it first appears while paused.
+          if (entry.target.matches('.cloud svg') ||
+              (!root.hasAttribute('data-paused') && !entry.target.matches(':target'))) {
+            entry.target.classList.add('entered');
+          }
+          observer.unobserve(entry.target);
+        }
+      });
+      document.querySelectorAll('.block, .features > div, .steps li, .cloud svg').forEach(item => observer.observe(item));
+    </script>
   </body>
 </html>
 
 <style is:global>
   :root {
-    --paper: #f7f8f5;
+    --settle: cubic-bezier(.25, .6, .3, 1);
+    --paper: #fff;
+    --surface: #fff;
+    --tint: #f7fafb;
+    --navy: #061b2d;
+    --halo: #dcfcf4;
+    --grid: #abceca;
+    --accent: #008976;
+    --syntax: #1d5fbf;
     --ink: #061b2d;
     --ink-soft: #3d4d58;
     --ink-muted: #5a6a74;
@@ -359,10 +397,41 @@ const questions = [
     --line-strong: #c9d3ce;
     --mint: #59f3d0;
     --mint-wash: #e4f8ef;
-    --green-text: #06704f;
+    --green-text: #007966;
     --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
     --body: 'Inter Variable', system-ui, sans-serif;
     --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  }
+  :root[data-night] {
+    color-scheme: dark;
+    --paper: #04101e;
+    --surface: #0c2032;
+    --tint: #091a2b;
+    --ink: #f1fbff;
+    --ink-soft: #c0d0df;
+    --ink-muted: #9eb4c6;
+    --line: #264259;
+    --line-soft: #193449;
+    --line-strong: #3a566b;
+    --green-text: #59f3d0;
+    --mint-wash: #0b403f;
+    --halo: #00524f;
+    --grid: #32897f;
+    --accent: #59f3d0;
+    --syntax: #9cc4ff;
+  }
+  html[data-night] :is(.day-logo, .moon),
+  html:not([data-night]) :is(.night-logo, .sun) { display: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(root) {
+    animation: reveal .9s cubic-bezier(.45,0,.2,1);
+  }
+  @keyframes reveal {
+    from { clip-path: circle(0 at var(--origin)); }
+    to { clip-path: circle(145vmax at var(--origin)); }
   }
   *,
   *::before,
@@ -391,11 +460,60 @@ const questions = [
     text-decoration: none;
   }
   a:hover {
-    color: #04533b;
+    color: var(--ink);
   }
   :focus-visible {
     outline: 2px solid var(--green-text);
     outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.entered, .copy > *, .panel:not([hidden]), details[open] p, tr[data-owner]:not([hidden])) {
+      animation: rise .95s var(--settle) backwards;
+    }
+    .panel:not([hidden]), details[open] p, tr[data-owner]:not([hidden]) { animation-duration: .55s; }
+    .entered .heading > *, .entered .pitch > * {
+      animation: focus-in 1.15s var(--settle) backwards;
+    }
+    .entered :is(.heading, .pitch) > :nth-child(2) { animation-delay: .08s; }
+    .entered :is(.heading, .pitch) > :nth-child(n+3) { animation-delay: .16s; }
+    .cloud svg.entered > .endpoint {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: settle 1.3s var(--settle) backwards;
+    }
+    .cloud svg.entered > .endpoint:last-child { animation-delay: .18s; }
+    .copy > :nth-child(2) { animation-delay: .08s; }
+    .copy > :nth-child(3) { animation-delay: .16s; }
+    .copy > :nth-child(4) { animation-delay: .24s; }
+    :is(.features, .steps) > .entered:nth-child(even) { animation-delay: .1s; }
+    html:not([data-paused]) :is(.button, .pitch a, .theme, .motion) {
+      transition: scale .24s var(--settle), background-color .2s, box-shadow .25s;
+    }
+    html:not([data-paused]) :is(.button, .pitch a, .theme, .motion):active {
+      scale: .97;
+    }
+    html:not([data-paused]) :is(.button.accent, .pitch a):hover {
+      box-shadow: 0 6px 20px #00bd982b;
+    }
+    html:not([data-paused]) .button span { transition: translate .25s ease; }
+    html:not([data-paused]) .button:hover span { translate: 4px; }
+  }
+  @keyframes focus-in {
+    from { opacity: 0; filter: blur(5px); transform: translateY(18px); }
+  }
+  @keyframes settle {
+    from { opacity: 0; scale: .85; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  html[data-paused] { scroll-behavior: auto; }
+  html[data-paused] :is(.entered, .entered .heading > *, .entered .pitch > *, .endpoint, .copy > *, .panel, details p, tr[data-owner]) {
+    animation-duration: 0s;
+    animation-delay: 0s;
+  }
+  html[data-paused] *, html[data-paused] *::before, html[data-paused] *::after {
+    animation-play-state: paused !important;
   }
   .visually-hidden {
     position: absolute;
@@ -444,10 +562,10 @@ const questions = [
     margin: 0;
   }
   h2 {
-    font-weight: 800;
+    font-weight: 700;
     font-size: clamp(36px, 5vw, 52px);
     line-height: 1.02;
-    letter-spacing: -0.035em;
+    letter-spacing: -0.02em;
   }
   h2.smaller {
     font-size: clamp(32px, 4vw, 44px);
@@ -457,7 +575,7 @@ const questions = [
   h2.large {
     font-size: clamp(40px, 6vw, 64px);
     line-height: 1;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.02em;
   }
   .center {
     text-align: center;
@@ -466,181 +584,215 @@ const questions = [
     margin: 0;
   }
 
-  /* Navigation */
-  .nav {
+  section[id] {
+    scroll-margin-top: 32px;
+  }
+  .nav, .nav nav, .actions, .button, .badge {
     display: flex;
     align-items: center;
-    gap: 40px;
-    flex-wrap: wrap;
-    padding-top: 24px;
-    padding-bottom: 24px;
+  }
+  .tools { display: flex; align-items: center; gap: 12px; }
+  .theme {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink);
+  }
+  .theme svg { vertical-align: middle; }
+  .theme:hover { background: var(--mint-wash); }
+  @media (max-width: 410px) {
+    .tools { gap: 5px; }
+    .tools .button.small { padding-inline: 8px; }
+    .tools .button span { display: none; }
+    .nav .brand img { width: 100px; }
+  }
+  .nav {
+    justify-content: space-between;
+    padding-block: 20px;
+    gap: 18px;
   }
   .brand img {
     display: block;
-    height: 34px;
-    width: auto;
+    width: 140px;
+    height: auto;
   }
   .nav nav {
-    display: flex;
-    gap: 28px;
-    flex-wrap: wrap;
-    align-items: center;
+    gap: clamp(14px, 2.4vw, 34px);
     font-size: 15px;
     font-weight: 500;
   }
   .nav nav a {
     color: var(--ink-soft);
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
   }
   .nav nav a:hover {
-    color: var(--ink);
-  }
-  .pill {
-    padding: 1px 8px;
-    border-radius: 999px;
-    background: var(--mint-wash);
     color: var(--green-text);
-    font-size: 12px;
-    font-weight: 600;
   }
-  .soon {
-    margin-left: auto;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink-muted);
-  }
-
-  /* Buttons */
   .button {
-    display: inline-block;
-    padding: 15px 28px;
-    border-radius: 999px;
+    padding: 13px 20px;
+    gap: 10px;
+    border-radius: 9px;
+    font-size: 15px;
     font-weight: 600;
-    transition: transform 0.15s ease;
+
   }
-  .button:hover {
-    transform: translateY(-1px);
+  .button span {
+    font-size: 20px;
+    line-height: 1;
   }
   .button.small {
-    margin-left: auto;
-    padding: 10px 20px;
-    font-size: 15px;
+    padding: 9px 16px;
+    font-size: 14px;
   }
-  .button.dark,
-  .button.dark:hover {
+  .button.dark {
     background: var(--ink);
     color: var(--paper);
   }
-  .button.accent,
+  .button.dark:hover {
+    background: var(--green-text);
+  }
+  .button.accent {
+    background: #34e7bc;
+    color: var(--navy);
+  }
   .button.accent:hover {
     background: var(--mint);
-    color: var(--ink);
   }
-  .button.outline,
-  .button.outline:hover {
-    border: 1.5px solid var(--ink);
+  .button.outline {
+    border: 1px solid var(--line-strong);
     color: var(--ink);
+    background: var(--surface);
+  }
+  .button.outline:hover {
+    background: var(--mint-wash);
   }
   .actions {
-    display: flex;
-    gap: 14px;
     flex-wrap: wrap;
-    justify-content: center;
+    gap: 12px;
   }
 
   /* Hero */
   .hero {
-    max-width: 1100px;
-    padding-top: 96px;
-    padding-bottom: 64px;
-    display: flex;
-    flex-direction: column;
+    border-top: 1px solid var(--line-soft);
+    background: radial-gradient(ellipse 42% 65% at 73% 54%, var(--halo), transparent);
+    position: relative;
+    isolation: isolate;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(var(--grid) 1px, transparent 1px) center / 20px 20px;
+    mask-image: radial-gradient(ellipse 44% 64% at 75% 48%, black, transparent);
+  }
+  .intro {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     align-items: center;
-    gap: 28px;
-    text-align: center;
+    padding-block: clamp(48px, 5vw, 80px);
   }
   .badge {
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: var(--mint-wash);
+    font: 500 13px var(--mono);
     color: var(--green-text);
-    font-size: 14px;
-    font-weight: 600;
+    gap: 11px;
+    margin-bottom: 24px;
+  }
+  .badge::before {
+    content: '';
+    width: 21px;
+    height: 14px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #224bbb 33.33%, white 33.33% 66.67%, #e84152 66.67%);
+    box-shadow: 0 0 0 1px var(--line);
   }
   h1 {
-    font-weight: 800;
-    font-size: clamp(52px, 9vw, 92px);
-    line-height: 0.98;
-    letter-spacing: -0.045em;
+    font-size: min(6.35vw, 78px);
+    font-weight: 740;
+    line-height: 1.01;
+    letter-spacing: -.023em;
+  }
+  h1 span {
+    color: var(--accent);
   }
   .lead {
-    max-width: 640px;
-    font-size: 20px;
+    max-width: 490px;
+    font-size: 18px;
     color: var(--ink-soft);
+    margin-block: 24px 32px;
   }
-  .command {
-    font-family: var(--mono);
-    font-size: 14px;
-    color: var(--ink-muted);
+  .art {
+    display: flex;
+    position: relative;
+  }
+  .motion {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    border: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .motion:hover { background: var(--mint-wash); }
+  .motion svg { vertical-align: middle; }
+  :global(html[data-paused]) .pause, :global(html:not([data-paused])) .play { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .motion { display: none; }
+  }
+  @media (max-width: 920px) {
+    .nav {
+      flex-wrap: wrap;
+    }
+    .nav nav {
+      order: 1;
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .intro {
+      grid-template-columns: 1fr;
+      text-align: center;
+      justify-items: center;
+      gap: 16px;
+      padding-bottom: 28px;
+    }
+    .badge, .actions {
+      justify-content: center;
+    }
+    .art {
+      width: min(100%, 500px);
+    }
+    .hero {
+      background: radial-gradient(ellipse 65% 35% at 50% 75%, var(--halo), transparent);
+    }
+    .hero::before {
+      mask-image: radial-gradient(ellipse 65% 35% at 50% 75%, black, transparent);
+    }
+    h1 {
+      font-size: min(11.6vw, 68px);
+    }
   }
 
-  /* Architecture */
-  .architecture {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 28px;
-    padding: 48px;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+  /* Let the preview settle into place as it enters the viewport. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) and (min-width: 921px) {
+      :global(html:not([data-paused])) #studio :global(.window) {
+        animation: unfold linear backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 100%;
+        transform-origin: top center;
+      }
+    }
   }
-  .architecture > p {
-    text-align: center;
-    color: var(--ink-muted);
-    font-size: 15px;
-  }
-  .flow {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-weight: 600;
-  }
-  .node {
-    padding: 14px 22px;
-    border-radius: 14px;
-  }
-  .node.plain {
-    background: #f2f4f3;
-  }
-  .node.dark {
-    background: var(--ink);
-    color: var(--paper);
-  }
-  .node.accent {
-    background: var(--mint);
-    font-weight: 700;
-  }
-  .services {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .services span {
-    padding: 14px 18px;
-    border-radius: 14px;
-    border: 1.5px solid var(--ink);
-  }
-  .arrow {
-    width: 40px;
-    height: 12px;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12'%3E%3Cpath d='M0 6h36M31 1l5 5-5 5' fill='none' stroke='%239AA7AF' stroke-width='1.5'/%3E%3C/svg%3E");
+  @keyframes unfold {
+    from { transform: perspective(1400px) rotateX(7deg) scale(.96); }
+    to { transform: perspective(1400px) rotateX(0) scale(1); }
   }
 
   /* Section headings */
@@ -648,7 +800,7 @@ const questions = [
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-width: 720px;
+    max-width: 820px;
   }
   .heading p {
     color: var(--ink-soft);
@@ -686,46 +838,61 @@ const questions = [
     color: var(--ink-soft);
   }
 
-  /* Steps */
-  .steps {
+  /* CLI walkthrough */
+  .terminal {
+    background: var(--navy);
+    border-radius: 16px;
+    color: #d6e5ec;
+    overflow: hidden;
+  }
+  .bar, .terminal p {
+    padding: 20px 30px;
+    font: 14px/1.6 var(--mono);
+  }
+  .bar {
+    display: flex;
+    justify-content: space-between;
+    color: #aac3d6;
+    border-bottom: 1px solid #264259;
+  }
+  .terminal p { color: var(--mint); border-top: 1px solid #264259; }
+  .steps { list-style: none; margin: 0; padding: 14px; }
+  .steps button {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-    gap: 16px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .steps li {
-    padding: 28px;
-    border-radius: 20px;
-    background: #fff;
-    border: 1px solid var(--line);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .dot {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--mint);
-    display: flex;
+    grid-template-columns: 35% 1fr;
     align-items: center;
-    justify-content: center;
-    font-weight: 700;
+    width: 100%;
+    border: 0;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: left;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: 500 16px var(--body);
   }
-  .steps h3 {
-    font-family: var(--body);
-    font-size: 19px;
+  .steps button:hover { background: #102b40; }
+  .steps button[aria-pressed=true] { background: #0c403f; color: var(--mint); }
+  .steps code { font: 14px/1.6 var(--mono); overflow-wrap: anywhere; }
+  .steps code::before { content: '$ '; color: var(--mint); }
+  .steps button[aria-pressed=true] code::after {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 1em;
+    margin-left: 6px;
+    background: currentColor;
+    vertical-align: middle;
   }
-  .steps code {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--green-text);
+  @media (prefers-reduced-motion: no-preference) {
+    .steps button[aria-pressed=true] code::after { animation: cursor 2s ease-in-out infinite; }
   }
-  .steps p {
-    color: var(--ink-muted);
-    font-size: 15px;
+  @keyframes cursor { 50% { opacity: 0; } }
+  @media (max-width: 760px) {
+    .steps button { grid-template-columns: 1fr; gap: 8px; padding: 12px; }
+    .bar, .terminal p { padding: 16px 24px; font-size: 12px; }
+    .bar { flex-wrap: wrap; gap: 8px; }
+    .steps code { font-size: 12px; }
   }
 
   /* Errors */
@@ -740,8 +907,8 @@ const questions = [
   }
   .code-light {
     padding: 28px;
-    border-radius: 20px;
-    background: #fff;
+    border-radius: 12px;
+    background: var(--surface);
     border: 1px solid var(--line);
     overflow-x: auto;
   }
@@ -758,77 +925,7 @@ const questions = [
     color: var(--green-text);
   }
   .code-light pre :global(.token-keyword) {
-    color: #1d5fbf;
-  }
-
-  /* Hosting */
-  .hosting {
-    background: var(--ink);
-    color: var(--paper);
-    border-radius: 28px;
-    padding: 64px 56px;
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
-  }
-  .hosting h2 {
-    max-width: 760px;
-  }
-  .offers {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
-    gap: 20px;
-  }
-  .offer {
-    padding: 32px;
-    border-radius: 20px;
-    background: #0e2236;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .offer.later {
-    border: 1px dashed #2c4a63;
-  }
-  .offer-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-  }
-  .offer h3 {
-    font-family: var(--body);
-    font-size: 24px;
-  }
-  .status {
-    white-space: nowrap;
-    padding: 3px 12px;
-    border-radius: 999px;
-    border: 1px solid #8fa2ae;
-    color: #d4dee4;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .status.available {
-    border-color: var(--mint);
-    background: var(--mint);
-    color: var(--ink);
-  }
-  .offer-lead {
-    color: #b7c3cb;
-  }
-  .offer ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: #d4dee4;
-  }
-  .offer-link {
-    color: var(--mint);
-    font-weight: 600;
-  }
-  .offer-link:hover {
-    color: #fff;
+    color: var(--syntax);
   }
 
   /* Questions */
@@ -882,7 +979,7 @@ const questions = [
   /* Footer */
   footer {
     border-top: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
     font-size: 15px;
   }
   .footer-grid {
@@ -921,7 +1018,7 @@ const questions = [
   .legal {
     padding-top: 20px;
     padding-bottom: 32px;
-    border-top: 1px solid #eef1ef;
+    border-top: 1px solid var(--line);
     font-size: 14px;
     color: var(--ink-muted);
   }
@@ -931,34 +1028,35 @@ const questions = [
       padding-left: 20px;
       padding-right: 20px;
     }
+    .brand img {
+      width: 112px;
+    }
     .nav {
-      gap: 16px 24px;
+      gap: 14px 6px;
+      padding-block: 16px;
     }
-    .soon {
-      display: none;
+    .nav nav {
+      font-size: 13px;
+      gap: 12px 16px;
     }
-    .hero {
-      padding-top: 56px;
+    .button, .button.small {
+      padding: 11px 12px;
+      font-size: 13px;
+      gap: 6px;
     }
+    .badge {
+      font-size: clamp(10px, 3vw, 12px);
+      margin-bottom: 20px;
+    }
+    .lead {
+      font-size: 16px;
+      margin-block: 20px 24px;
+    }
+    .motion { bottom: -14px; }
+    .intro { padding-bottom: 44px; }
     .block {
       padding-bottom: 80px;
     }
-    .architecture {
-      padding: 28px 20px;
-    }
-    .arrow {
-      transform: rotate(90deg);
-    }
-    .flow {
-      flex-direction: column;
-    }
-    .services {
-      justify-content: center;
-    }
-    .hosting {
-      padding: 40px 16px;
-    }
-    .offer,
     .code-light {
       padding: 22px;
     }

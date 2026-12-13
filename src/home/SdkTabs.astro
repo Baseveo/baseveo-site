@@ -63,6 +63,12 @@ import { sdkSamples } from './samples';
         if (panel) panel.hidden = !selected;
       }
     };
+    for (const link of document.querySelectorAll<SVGAElement>('a[data-sample]')) {
+      link.addEventListener('click', () => {
+        const tab = tabs.find(item => item.id === `sdk-tab-${link.dataset.sample}`);
+        if (tab) select(tab);
+      });
+    }
     tabs.forEach((tab, index) => {
       tab.addEventListener('click', () => select(tab));
       tab.addEventListener('keydown', (event) => {
@@ -91,7 +97,7 @@ import { sdkSamples } from './samples';
   .tabs button {
     min-height: 44px;
     padding: 10px 20px;
-    border-radius: 999px;
+    border-radius: 8px;
     border: 1.5px solid var(--line-strong);
     background: transparent;
     color: var(--ink);
@@ -141,21 +147,22 @@ import { sdkSamples } from './samples';
   }
   .chips li {
     padding: 6px 12px;
-    border-radius: 999px;
-    background: #fff;
+    border-radius: 8px;
+    background: var(--surface);
     border: 1px solid var(--line);
     font-size: 14px;
   }
   .code {
     min-height: 260px;
     padding: 28px;
-    border-radius: 20px;
-    background: var(--ink);
+    border-radius: 12px;
+    background: var(--navy);
     overflow-x: auto;
   }
   .code pre {
     margin: 0;
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
     font-family: var(--mono);
     font-size: 14px;
     line-height: 1.8;

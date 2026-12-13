@@ -1,35 +1,39 @@
 ---
-// A drawing of Studio in HTML, labelled as an illustration, until a screenshot replaces it. The
-// rows are sample data.
+import symbol from '../assets/symbol.svg';
+
+// Simulate the read_todos policy locally. No credentials or backend required.
 const rows = [
-  { id: 1, owner: '4f1c…a92e', title: 'Buy milk', done: true },
-  { id: 2, owner: '4f1c…a92e', title: 'Write the migration', done: false },
-  { id: 3, owner: 'b07d…1e40', title: 'Invite the team', done: false },
-  { id: 4, owner: 'b07d…1e40', title: 'Turn on the second factor', done: false },
+  { id: 1, owner: 'Alice', title: 'Sketch the schema', done: true },
+  { id: 2, owner: 'Alice', title: 'Write the migration', done: false },
+  { id: 3, owner: 'Sam', title: 'Invite the team', shared: true, done: false },
+  { id: 4, owner: 'Sam', title: 'Enable two-factor auth', done: false },
 ] as const;
 ---
 
 <figure class="window">
   <div class="chrome" aria-hidden="true">
-    <span></span><span></span><span></span>
-    <em>Studio · my-project</em>
+    <img src={symbol.src} width="24" height="27" alt="" />
+    <strong>Studio</strong>
+    <span>/</span> my-project
+    <small>Interactive demo</small>
   </div>
   <div class="body">
-    <nav class="side" aria-label="Studio sections (illustration)">
-      <span class="current">Tables</span>
-      <span>SQL editor</span>
-      <span>Users</span>
-      <span>Files</span>
-      <span class="schema">public</span>
-      <span class="table">todos</span>
-      <span>projects</span>
-      <span>comments</span>
-    </nav>
+    <div class="side">
+      <strong>Row visibility</strong>
+      <p>Readers see their own tasks and shared tasks. Toggle a task to see who gets the update.</p>
+      <div class="readers" role="group" aria-label="View rows as">
+        {['All rows', 'Alice', 'Sam'].map((reader, index) => (
+          <button type="button" aria-pressed={index === 0} data-reader={index ? reader : ''}>
+            <span aria-hidden="true">{index ? reader[0] : '▦'}</span>{reader}
+          </button>
+        ))}
+      </div>
+    </div>
     <div class="main">
       <div class="head">
         <strong>todos</strong>
-        <span class="rls">RLS on · own_todos</span>
-        <span class="insert">Insert row</span>
+        <span class="rls">RLS on · read_todos</span>
+        <output>4 rows</output>
       </div>
       <div class="grid">
         <table>
@@ -39,50 +43,115 @@ const rows = [
           <tbody>
             {
               rows.map((row) => (
-                <tr>
+                <tr data-owner={row.owner}>
                   <td>{row.id}</td>
                   <td class="muted">{row.owner}</td>
-                  <td>{row.title}</td>
-                  <td>{String(row.done)}</td>
+                  <td>{row.title} {'shared' in row && <small class="shared">Shared</small>}</td>
+                  <td>
+                    <button class="toggle" type="button" role="switch" aria-label={row.title}
+                      aria-checked={row.done} data-shared={'shared' in row}>
+                      <span aria-hidden="true"></span>
+                    </button>
+                  </td>
                 </tr>
               ))
             }
           </tbody>
         </table>
       </div>
-      <figcaption>Illustration of Studio: tables, SQL editor, users and files in one dashboard.</figcaption>
+      <code><b>USING</b> (shared OR owner = baseveo.user_id())</code>
     </div>
   </div>
+  <div class="stream" role="status" aria-atomic="true">
+    <strong>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M1 12h5l4-9 4 18 4-9h5"/>
+      </svg>
+      Realtime
+    </strong>
+    {['Alice', 'Sam'].map(reader => (
+      <div data-subscriber={reader}>
+        <b>{reader}</b>
+        <span>Listening for changes…</span>
+      </div>
+    ))}
+  </div>
+  <figcaption class="visually-hidden">Studio preview with sample data. Owner names stand for user IDs.</figcaption>
 </figure>
+
+<script>
+  const preview = document.querySelector('#studio');
+  if (preview) {
+    const readers = preview.querySelectorAll<HTMLButtonElement>('[data-reader]');
+    const rows = preview.querySelectorAll<HTMLTableRowElement>('[data-owner]');
+    const count = preview.querySelector('output')!;
+    for (const row of rows) {
+      const toggle = row.querySelector<HTMLButtonElement>('.toggle')!;
+      toggle.addEventListener('click', () => {
+        const done = toggle.getAttribute('aria-checked') !== 'true';
+        toggle.setAttribute('aria-checked', String(done));
+        for (const client of preview.querySelectorAll<HTMLElement>('[data-subscriber]')) {
+          const delivered = canRead(row, client.dataset.subscriber!);
+          client.classList.toggle('received', delivered);
+          const message = document.createElement('span');
+          message.textContent = delivered
+            ? `${toggle.getAttribute('aria-label')} · ${done ? 'Done' : 'Open'}`
+            : 'No update · Private row';
+          client.querySelector('span')!.replaceWith(message);
+        }
+      });
+    }
+    function canRead(row: HTMLTableRowElement, reader: string) {
+      return row.dataset.owner === reader || !!row.querySelector('[data-shared="true"]');
+    }
+    for (const button of readers) {
+      button.addEventListener('click', () => {
+        for (const reader of readers) reader.setAttribute('aria-pressed', String(reader === button));
+        const owner = button.dataset.reader;
+        let visible = 0;
+        for (const row of rows) {
+          row.hidden = !!owner && !canRead(row, owner);
+          if (!row.hidden) visible++;
+        }
+        count.value = `${visible} rows${owner ? ' for ' + owner : ''}`;
+      });
+    }
+  }
+</script>
 
 <style>
   .window {
     margin: 0;
-    border-radius: 20px;
-    background: #fff;
-    border: 1px solid var(--line);
-    box-shadow: 0 50px 100px -50px rgb(6 27 45 / 35%);
+    border-radius: 14px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 0 0 7px color-mix(in srgb, var(--line-soft) 55%, transparent), 0 24px 60px -24px #062d4430;
     overflow: hidden;
   }
   .chrome {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line-soft);
-    background: #fbfcfb;
+    padding: 14px 20px;
+    background: var(--navy);
+    color: #ccdae4;
+    font-size: 14px;
+  }
+  .chrome strong {
+    color: white;
+    font-size: 16px;
   }
   .chrome span {
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: #e3e8e5;
+    margin-inline: 8px;
+    color: #7595a2;
   }
-  .chrome em {
-    margin-left: 16px;
-    font-style: normal;
-    font-size: 13px;
-    color: var(--ink-muted);
+  .chrome small {
+    margin-left: auto;
+    font-family: var(--mono);
+    color: var(--mint);
+  }
+  .chrome small::before {
+    content: '● ';
   }
   .body {
     display: flex;
@@ -90,7 +159,8 @@ const rows = [
     min-height: 360px;
   }
   .side {
-    flex: 1 1 200px;
+    background: var(--tint);
+    flex: 1 1 180px;
     max-width: 220px;
     border-right: 1px solid var(--line-soft);
     padding: 20px 14px;
@@ -100,27 +170,121 @@ const rows = [
     font-size: 14px;
     color: var(--ink-soft);
   }
-  .side span {
-    padding: 8px 12px;
+  .side strong { color: var(--ink); }
+  .side p { margin: 4px 0 16px; }
+  .readers {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
-  .side .current {
+  .readers button {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font: inherit;
+    font-weight: 500;
+    background: transparent;
+    border: 0;
     border-radius: 8px;
-    background: var(--mint-wash);
+    padding: 9px;
     color: var(--ink);
+    cursor: pointer;
+  }
+  .readers button span {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #e3ecff;
+    color: var(--navy);
+  }
+  .readers button:first-child span { background: white; font-size: 19px; }
+  .readers button:last-child span { background: #ffead0; }
+  .readers button:hover { background: var(--line-soft); }
+  .readers button[aria-pressed="true"] {
+    background: var(--mint-wash);
+    color: var(--green-text);
     font-weight: 600;
   }
-  .side .schema {
-    margin-top: 18px;
-    padding: 0 12px;
-    font-size: 12px;
+  .shared {
+    display: inline-block;
+    font: 500 11px var(--body);
+    padding: 3px 6px;
+    background: var(--mint-wash);
+    color: var(--green-text);
+    border-radius: 5px;
+  }
+  .toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 40px;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .toggle span {
+    display: block;
+    padding: 3px;
+    width: 36px;
+    background: #81939d;
+    border-radius: 20px;
+  }
+  .toggle span::after {
+    content: '';
+    display: block;
+    border-radius: 50%;
+    background: white;
+    width: 14px;
+    height: 14px;
+  }
+  .toggle[aria-checked=true] span { background: #008976; }
+  .toggle[aria-checked=true] span::after { transform: translateX(16px); }
+  td:last-child { padding-block: 0; }
+  .stream {
+    display: grid;
+    grid-template-columns: 180px 1fr 1fr;
+    align-items: center;
+    gap: 12px;
+    background: #0c2437;
+    color: #b7c8d3;
+    padding: 20px;
+    font: 13px/1.5 var(--mono);
+  }
+  .stream strong {
+    color: var(--mint);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .stream div {
+    border-left: 2px solid #456076;
+    padding-left: 14px;
+  }
+  .stream b { display: block; color: white; }
+  .stream .received {
+    color: var(--mint);
+    border-color: currentColor;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-paused])) .received :global(span) {
+      display: block;
+      animation: deliver .65s var(--settle);
+    }
+    :global(html:not([data-paused])) .toggle span::after { transition: transform .18s; }
+  }
+  @keyframes deliver {
+    from { opacity: .35; transform: translateX(-6px); }
+  }
+  code, output {
+    font: 13px var(--mono);
     color: var(--ink-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
-  .side .table {
-    color: var(--ink);
-    font-weight: 500;
-  }
+  code { margin-top: auto; overflow-wrap: anywhere; }
+  code b { color: var(--green-text); }
+  output { margin-left: auto; }
   .main {
     flex: 999 1 560px;
     min-width: 0;
@@ -148,15 +312,6 @@ const rows = [
     font-size: 12px;
     font-weight: 600;
   }
-  .insert {
-    margin-left: auto;
-    padding: 7px 14px;
-    border-radius: 8px;
-    background: var(--ink);
-    color: var(--paper);
-    font-size: 13px;
-    font-weight: 600;
-  }
   .grid {
     overflow-x: auto;
     border: 1px solid var(--line-soft);
@@ -171,20 +326,47 @@ const rows = [
   th {
     padding: 10px 14px;
     font-weight: 500;
-    background: #fbfcfb;
+    background: var(--tint);
     color: var(--ink-muted);
   }
   td {
+    white-space: nowrap;
     padding: 10px 14px;
-    border-top: 1px solid #eef1ef;
+    border-top: 1px solid var(--line-soft);
     font-family: var(--mono);
     font-size: 13px;
   }
   .muted {
     color: var(--ink-muted);
   }
-  figcaption {
-    font-size: 13px;
-    color: var(--ink-muted);
+  @media (max-width: 890px) {
+    .stream { grid-template-columns: 1fr 1fr; padding: 14px; font-size: 11px; }
+    .stream strong { grid-column: 1/-1; }
+    .stream div { padding-left: 8px; min-height: 68px; }
+    .chrome small { font-size: 10px; }
+    .side {
+      flex-basis: 100%;
+      max-width: none;
+      padding: 16px 12px;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .side p { margin-bottom: 6px; }
+    .readers { flex-direction: row; flex-wrap: wrap; }
+    .readers button { padding: 8px; gap: 6px; }
+    .main { padding: 16px 12px; }
+    .chrome { font-size: 12px; padding: 12px; }
+    .body { min-height: 0; }
+    .grid { min-height: 228px; }
+    td, th { padding: 8px 5px; font-size: 12px; white-space: normal; }
+    td:first-child, th:first-child { display: none; }
+    .head { gap: 6px; }
+    output, code { font-size: 11px; }
+  }
+  @media (max-width: 410px) {
+    .chrome span { margin-inline: 0; }
+    .readers button { padding: 8px 5px; font-size: 12px; }
+    .readers button span { display: none; }
+    .chrome { flex-wrap: wrap; }
   }
 </style>

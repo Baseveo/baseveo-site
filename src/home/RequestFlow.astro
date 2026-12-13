@@ -1,0 +1,158 @@
+---
+const routes = [
+  { label: 'Auth', request: 'POST /auth/v1/signup', detail: 'Auth creates an account in Postgres and handles email confirmation.' },
+  { label: 'REST API', request: 'GET /rest/v1/todos', detail: 'Postgres applies row policies before the API returns the tasks you can read.' },
+  { label: 'Realtime', request: 'Subscribe to todos', detail: 'Realtime checks each subscriber’s access before sending a row change.' },
+  { label: 'Storage', request: 'Download a private file', detail: 'Storage checks access through Postgres policies before reading the file from disk.' },
+];
+---
+
+<div class="diagram">
+  <span>Request explorer</span>
+  <h2 id="architecture-title">One gateway. One database.</h2>
+  <div class="flow">
+    <strong>Your app</strong>
+    <div class="wire"></div>
+    <strong>Gateway</strong>
+    <div class="branches">
+      {routes.map(({ label, detail, request }, i) => (
+        <button type="button" aria-pressed={i === 1} data-request={request} data-detail={detail}>
+          {label}
+        </button>
+      ))}
+    </div>
+    <strong class="database">Postgres</strong>
+  </div>
+  <div class="trace" aria-live="polite">
+    <code>{routes[1].request}</code>
+    <p>{routes[1].detail}</p>
+  </div>
+</div>
+
+<script>
+  const diagram = document.querySelector('.diagram');
+  if (diagram) {
+    const buttons = diagram.querySelectorAll('button');
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+        diagram.querySelector('code')!.textContent = button.dataset.request!;
+        diagram.querySelector('p')!.textContent = button.dataset.detail!;
+      });
+    }
+  }
+</script>
+
+<style>
+  .diagram {
+    padding: clamp(24px, 5vw, 64px);
+    border-radius: 20px;
+    background: radial-gradient(ellipse at 63% 45%, #0b4750, transparent 53%), var(--navy);
+    color: white;
+  }
+  span, code {
+    color: var(--mint);
+    font: 14px var(--mono);
+  }
+  span { text-transform: uppercase; letter-spacing: .08em; }
+  h2 {
+    margin: 14px 0 0;
+    font: 700 clamp(32px, 4vw, 50px)/1.06 var(--display);
+    letter-spacing: -.02em;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: 15% 10% 15% 45% 15%;
+    align-items: center;
+    margin: 44px 0;
+  }
+  strong, button {
+    padding: 14px 0;
+    text-align: center;
+    border-radius: 10px;
+    border: 1px solid #446071;
+    background: #102b40;
+    color: white;
+    font: 600 16px var(--body);
+  }
+  .database {
+    color: var(--navy);
+    background: var(--mint);
+    box-shadow: 0 0 42px #28ffd62e;
+  }
+  .branches {
+    display: grid;
+    gap: 12px;
+    position: relative;
+    padding-inline: 32%;
+    background: linear-gradient(#416674,#416674) center / 100% 1px no-repeat;
+  }
+  .branches::before {
+    content: '';
+    position: absolute;
+    inset: 25px 16%;
+    background: #0c3946;
+    border: 1px solid #416674;
+    border-radius: 16px;
+  }
+  button { position: relative; cursor: pointer; }
+  button:hover, button:focus-visible { border-color: var(--mint); outline-color: var(--mint); }
+  button[aria-pressed=true] {
+    color: var(--mint);
+    background: #09504f;
+    border-color: var(--mint);
+    box-shadow: 0 0 24px #00ffd529;
+  }
+  .wire, button::before, button::after {
+    height: 1px;
+    background: #416674;
+  }
+  button::before, button::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 45%;
+  }
+  button:is(:first-child, :last-child)::before,
+  button:is(:first-child, :last-child)::after { width: calc(45% - 14px); }
+  button::before { right: 100%; }
+  button::after { left: 100%; }
+  .wire, button[aria-pressed=true]::before, button[aria-pressed=true]::after {
+    background: linear-gradient(90deg, #49858c 35%, var(--mint) 49%, #fff 50%, #49858c 52%) 50% / 250% 100%;
+    height: 2px;
+  }
+  .trace {
+    border-top: 1px solid #355263;
+    padding-top: 24px;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    align-items: center;
+    gap: 12px;
+    min-height: 80px;
+  }
+  p { color: #c2d7df; margin: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-paused])) button {
+      transition: background-color .24s, border-color .24s, color .24s, box-shadow .3s;
+    }
+    .wire, button[aria-pressed=true]::before, button[aria-pressed=true]::after {
+      animation: send 5.2s linear infinite;
+    }
+    button[aria-pressed=true]::before { animation-delay: .7s; }
+    button[aria-pressed=true]::after { animation-delay: 1.4s; }
+  }
+  @keyframes send { from { background-position: 100%; } to { background-position: 0%; } }
+  @media (max-width: 760px) {
+    .flow { grid-template-columns: 1fr; margin: 28px 0; }
+    .wire { height: 24px; width: 2px; margin: auto; }
+    .branches {
+      grid-template-columns: 1fr 1fr;
+      background-size: 1px 100%;
+      padding: 24px 0;
+      gap: 8px;
+    }
+    .branches::before, button::before, button::after { display: none; }
+    button { font-size: 14px; }
+    .trace { grid-template-columns: 1fr; min-height: 170px; align-content: start; }
+  }
+</style>
