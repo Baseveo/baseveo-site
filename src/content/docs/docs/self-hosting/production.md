@@ -45,7 +45,7 @@ cp compose/.env.example compose/.env
 chmod 600 compose/.env
 ```
 
-Replace every `change-me` value in `compose/.env`:
+Fill in the empty values of `compose/.env`. The stack refuses to start while a required value is empty, and the gateway, Studio and the services refuse any key or secret that contains `change-me`, the marker of example values:
 
 | Variable | Generate with | Role |
 | --- | --- | --- |
@@ -54,6 +54,18 @@ Replace every `change-me` value in `compose/.env`:
 | `AUTH_SERVICE_SECRET`, `REST_SERVICE_SECRET`, `REALTIME_SERVICE_SECRET`, `STORAGE_SERVICE_SECRET`, `META_SERVICE_SECRET` | `openssl rand -base64 48` each | What the gateway sends each service (its `GATEWAY_SECRET`), so that only the gateway can call it |
 | `JWT_SIGNING_KEY`, `JWT_PUBLIC_KEYS` | the command below | Key pair that signs access tokens |
 | `MFA_ENCRYPTION_KEY` | `openssl rand -base64 32` | Encrypts second factor secrets; leave empty to turn second factors off |
+
+These commands fill in the passwords, keys and service secrets that are still empty:
+
+```bash
+for name in POSTGRES_PASSWORD API_DB_PASSWORD AUTH_DB_PASSWORD REALTIME_DB_PASSWORD; do
+  sed -i "s|^$name=$|$name=$(openssl rand -hex 24)|" compose/.env
+done
+for name in ANON_KEY SERVICE_ROLE_KEY AUTH_SERVICE_SECRET REST_SERVICE_SECRET \
+  REALTIME_SERVICE_SECRET STORAGE_SERVICE_SECRET META_SERVICE_SECRET; do
+  sed -i "s|^$name=$|$name=$(openssl rand -base64 48)|" compose/.env
+done
+```
 
 The signing key pair combines ML-DSA-65 and Ed25519, which OpenSSL cannot produce; the auth service prints both lines, ready to paste:
 
@@ -200,7 +212,7 @@ Postgres keeps the database in the `baseveo_postgres-data` volume, the storage s
 
 - [ ] `https://api.example.com` answers with a valid certificate, and `http://` redirects to it.
 - [ ] Only ports 22, 80 and 443 are reachable from outside: `docker compose ps` shows published ports on `caddy` only.
-- [ ] No `change-me` left in `compose/.env`; it is readable by its owner only (`chmod 600`), and a copy is kept outside the server.
+- [ ] Every required value of `compose/.env` is set and none contains `change-me`; the file is readable by its owner only (`chmod 600`), and a copy is kept outside the server.
 - [ ] `SERVICE_ROLE_KEY` appears in no client application, only `ANON_KEY` does.
 - [ ] Opening `https://api.example.com` asks for the dashboard account, or answers 403 outside `DASHBOARD_ALLOWED_IPS`; its password was generated with `openssl rand -base64 24` and is kept in a password manager.
 - [ ] SMTP works: sign up with a real address and receive the confirmation email.
