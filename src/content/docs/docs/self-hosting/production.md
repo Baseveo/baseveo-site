@@ -12,7 +12,7 @@ Each service runs as one instance, on one server: there is no failover. Plan for
 ## What you need
 
 - A Linux server with Docker Engine and the Compose plugin, version 2.24.4 or later (`docker compose version`). Size its disk for the database, the uploaded files and a few local backups.
-- A domain name for the API, for example `api.example.com`, with an `A` record (and `AAAA` for IPv6) pointing to the server.
+- Two domain names, one for the API and one for Studio, for example `api.example.com` and `studio.example.com`, each with an `A` record (and `AAAA` for IPv6) pointing to the server.
 - Ports 80 and 443 open to the internet, TCP, plus 443 UDP for HTTP/3. Port 80 is needed for the certificate and redirects to HTTPS. Nothing else needs to be reachable, except SSH for you.
 - An SMTP account to send email: your provider's, or a transactional email service.
 
@@ -79,12 +79,15 @@ Keep a copy of `compose/.env` outside the server, for example in a password mana
 
 ```bash
 BASEVEO_DOMAIN=api.example.com
+STUDIO_DOMAIN=studio.example.com
 ACME_EMAIL=admin@example.com
 ```
 
-Caddy obtains a certificate for `BASEVEO_DOMAIN` from Let's Encrypt when it starts, and renews it by itself; `ACME_EMAIL` receives the certificate authority's notices. The DNS record must already point to the server, otherwise the certificate request fails, and the certificate authority limits how often you can retry.
+Caddy obtains a certificate for `BASEVEO_DOMAIN` and `STUDIO_DOMAIN` from Let's Encrypt when it starts, and renews them by itself; `ACME_EMAIL` receives the certificate authority's notices. Both DNS records must already point to the server, otherwise the certificate request fails, and the certificate authority limits how often you can retry.
 
-On this domain, Caddy sends the API's routes (`/auth/v1`, `/rest/v1`, `/realtime/v1`, `/storage/v1`, `/meta/v1`, `/healthz`) to the gateway, and everything else to Studio: `https://api.example.com` opens the dashboard.
+On `BASEVEO_DOMAIN`, Caddy sends the public API's routes (`/auth/v1`, `/rest/v1`, `/realtime/v1`, `/storage/v1`, `/healthz`) to the gateway and answers 404 to anything else. `STUDIO_DOMAIN` serves the dashboard: `https://studio.example.com` opens Studio. Two host names keep Studio's pages, and the server that calls the API with the `service_role` key on their behalf, in another origin than the API's, so that the browser keeps them apart.
+
+`/meta/v1`, the API that runs any SQL with the `service_role` key, is not public: Studio reaches it through the gateway inside the Docker network. If a tool of yours needs it from outside, add `/meta/v1 /meta/v1/*` to the `@api` matcher in `compose/caddy/Caddyfile`, and keep the `service_role` key on that tool's server.
 
 ### Client addresses and the rate limit
 
@@ -123,7 +126,7 @@ Set up email before going live. With SMTP configured, sign-up requires a confirm
 
 ## Studio and its password
 
-Studio is served at the root of `BASEVEO_DOMAIN`, as Supabase Studio is behind Kong. Its server holds the `SERVICE_ROLE_KEY` and calls the gateway with it, so the key never reaches the browser. Studio asks for no password itself: Caddy asks for the dashboard account before any of its pages, with HTTP basic authentication.
+Studio is served on `STUDIO_DOMAIN`. Its server holds the `SERVICE_ROLE_KEY` and calls the gateway with it, so the key never reaches the browser. Studio asks for no password itself: Caddy asks for the dashboard account before any of its pages, with HTTP basic authentication.
 
 ```bash
 DASHBOARD_USERNAME=admin
@@ -180,7 +183,7 @@ Then, on your machine, open the tunnel and leave it running:
 ssh -N -L 8443:203.0.113.10:443 you@203.0.113.10
 ```
 
-Caddy only serves the certificate of `BASEVEO_DOMAIN`, so the browser must use that name: add `127.0.0.1 api.example.com` to `/etc/hosts` on your machine, and open `https://api.example.com:8443`. While that line is there, this machine sends its own calls to `https://api.example.com` to itself, where nothing answers: remove the line when you are done.
+Caddy picks the site by name and serves its certificate, so the browser must use `STUDIO_DOMAIN`: add `127.0.0.1 studio.example.com` to `/etc/hosts` on your machine, and open `https://studio.example.com:8443`. Remove the line when you are done.
 
 Every setting of a service is listed in its [reference page](/docs/reference/auth/).
 
@@ -200,7 +203,7 @@ Check the application image digests against the release manifest. Every service 
 curl -s https://api.example.com/auth/v1/healthz -H "apikey: $ANON_KEY"
 ```
 
-answers `{"service":"auth","status":"ok",...}`. Open `https://api.example.com` in a browser: it asks for the dashboard account, then shows Studio. If Caddy could not get a certificate, `docker compose logs caddy` says why.
+answers `{"service":"auth","status":"ok",...}`. Open `https://studio.example.com` in a browser: it asks for the dashboard account, then shows Studio. If Caddy could not get a certificate, `docker compose logs caddy` says why.
 
 Every service restarts with Docker, so with the server, unless you stopped it yourself.
 
@@ -210,11 +213,12 @@ Postgres keeps the database in the `baseveo_postgres-data` volume, the storage s
 
 ## Before going live
 
-- [ ] `https://api.example.com` answers with a valid certificate, and `http://` redirects to it.
+- [ ] `https://api.example.com` and `https://studio.example.com` answer with a valid certificate, and `http://` redirects to them.
+- [ ] `https://api.example.com/meta/v1/schemas` answers 404, unless you chose to expose it.
 - [ ] Only ports 22, 80 and 443 are reachable from outside: `docker compose ps` shows published ports on `caddy` only.
 - [ ] Every required value of `compose/.env` is set and none contains `change-me`; the file is readable by its owner only (`chmod 600`), and a copy is kept outside the server.
 - [ ] `SERVICE_ROLE_KEY` appears in no client application, only `ANON_KEY` does.
-- [ ] Opening `https://api.example.com` asks for the dashboard account, or answers 403 outside `DASHBOARD_ALLOWED_IPS`; its password was generated with `openssl rand -base64 24` and is kept in a password manager.
+- [ ] Opening `https://studio.example.com` asks for the dashboard account, or answers 403 outside `DASHBOARD_ALLOWED_IPS`; its password was generated with `openssl rand -base64 24` and is kept in a password manager.
 - [ ] SMTP works: sign up with a real address and receive the confirmation email.
 - [ ] `CORS_ALLOWED_ORIGINS` lists your application's origins and not `*`.
 - [ ] Each table your applications use has RLS enabled, with policies.
