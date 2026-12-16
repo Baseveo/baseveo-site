@@ -1,0 +1,11 @@
+name: environment policy test
+on:
+  push:
+    branches: [test/site-environment-policy]
+permissions: {}
+jobs:
+  probe:
+    environment: site
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "this step must never run"
