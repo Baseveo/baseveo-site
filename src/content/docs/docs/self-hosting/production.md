@@ -209,7 +209,130 @@ Every service restarts with Docker, so with the server, unless you stopped it yo
 
 ## Data on disk
 
-Postgres keeps the database in the `baseveo_postgres-data` volume, the storage service the uploaded files in `baseveo_storage-data`, and Caddy its certificates in `baseveo_caddy-data`. Docker keeps volumes under `/var/lib/docker/volumes`: watch that disk's free space. `docker compose down` keeps them; `docker compose down -v` deletes them, data included.
+Postgres keeps the database in the `baseveo_postgres-data` volume, the storage service the uploaded files in `baseveo_storage-data`, and Caddy its certificates in `baseveo_caddy-data`. Docker keeps volumes under `/var/lib/docker/volumes`: watch that disk's free space, as [Monitoring](#disk) explains. `docker compose down` keeps them; `docker compose down -v` deletes them, data included.
+
+## Monitoring
+
+Baseveo does not ship a monitoring service. It gives you what an external one needs: a health probe per service, the containers' status and their logs. Use an uptime checker, any service outside your server that calls a URL every minute or so and alerts you when the answer changes: one on the server itself goes down with it.
+
+### Health probes
+
+Give the uptime checker these URLs, with `api.example.com` replaced by your `BASEVEO_DOMAIN`:
+
+| URL | Header |
+| --- | --- |
+| `https://api.example.com/healthz` | none: the gateway answers without a key |
+| `https://api.example.com/auth/v1/healthz` | `apikey`: your anon key |
+| `https://api.example.com/rest/v1/healthz` | `apikey`: your anon key |
+| `https://api.example.com/realtime/v1/healthz` | `apikey`: your anon key |
+| `https://api.example.com/storage/v1/healthz` | `apikey`: your anon key |
+
+The anon key is public, it already ships in your applications, so the uptime checker may hold it. Each probe answers 200 with the service's name, status and version:
+
+```bash
+curl -s https://api.example.com/rest/v1/healthz -H "apikey: $ANON_KEY"
+```
+
+```json
+{"service":"rest","status":"ok","version":"v1.0.0"}
+```
+
+A probe only says that the service's process answers. It does not touch the database: with Postgres stopped, every probe still answers 200 while every read fails.
+
+### A read through the API
+
+To know that requests actually reach the data, add a check that reads a row through the API, the way your applications do. Create a table that exists only for it, with a [migration](/docs/guides/getting-started/#create-a-table) like any other:
+
+```sql
+CREATE TABLE monitoring_probe (id integer PRIMARY KEY);
+INSERT INTO monitoring_probe VALUES (1);
+ALTER TABLE monitoring_probe ENABLE ROW LEVEL SECURITY;
+GRANT SELECT ON monitoring_probe TO anon;
+CREATE POLICY monitoring_probe_read ON monitoring_probe FOR SELECT TO anon USING (true);
+```
+
+The table holds nothing secret, so the anon key may read it. Then have the uptime checker call this URL with the `apikey` header set to the anon key, and look for `"id":1` in the answer:
+
+```bash
+curl -s "https://api.example.com/rest/v1/monitoring_probe?select=id" -H "apikey: $ANON_KEY"
+```
+
+```json
+[{"id":1}]
+```
+
+This check goes through Caddy, the gateway, the rest service and Postgres. When it fails while the probes answer 200, look at the data path first: Postgres, its disk, and the rest service's logs.
+
+### Backups
+
+A backup that silently stopped running is found the day you need it. Most uptime checkers also offer heartbeat checks: they give you a URL to call, and alert you when it has not been called for a given time. Call it at the end of the [scheduled backup](/docs/self-hosting/backup/#every-day-and-off-the-server), only when the backup succeeded, and set the check to expect a call every 24 hours, with an hour or two of grace:
+
+```bash
+compose/backup.sh >>backups/backup.log 2>&1 && curl -fsS -m 10 --retry 3 https://heartbeat.example.com/your-check-id
+```
+
+If a script then copies the backup off the server, call the heartbeat after that copy instead, so that the alert also covers it.
+
+### Disk
+
+The disk fills slowly, then every service fails at once. What grows:
+
+- the Postgres volume, `baseveo_postgres-data`, with your data and its indexes;
+- the storage volume, `baseveo_storage-data`, with the uploaded files;
+- the local backups, `backups/` in the Infra checkout, one folder per backup, until you remove old ones;
+- the images of earlier releases, kept after each upgrade until you remove them;
+- the containers' logs, bounded: each container keeps at most five files of 20 MB.
+
+See where the space goes with:
+
+```bash
+df -h /var/lib/docker
+docker system df -v
+du -sh backups
+```
+
+Set an alert when the disk is 80 % full, on your provider's monitoring if it has one, or with a heartbeat check that a scheduled job calls only while usage is below the threshold:
+
+```bash
+# crontab -e, every 15 minutes
+*/15 * * * * [ "$(df --output=pcent /var/lib/docker | tail -1 | tr -dc 0-9)" -lt 80 ] && curl -fsS -m 10 https://heartbeat.example.com/your-disk-check-id
+```
+
+### Certificates
+
+Caddy renews the certificates by itself, well before they expire. Turn on the uptime checker's certificate expiry alert, most have one, for both `BASEVEO_DOMAIN` and `STUDIO_DOMAIN`: it catches a renewal that failed, for example after a DNS change. `docker compose logs caddy` says why.
+
+### When something fails
+
+From the Infra checkout, with the [release exports](#get-the-release) set:
+
+```bash
+docker compose ps
+docker compose logs --since 1h rest
+```
+
+`docker compose ps` shows each service's state: a service that keeps restarting has crashed, and its logs say why. Postgres alone has a health check, shown as `healthy` or `unhealthy`.
+
+Every response that goes through the gateway carries an `X-Request-Id` header. The gateway passes the same ID to the service, and every line the service logs about that request, an error for example, carries it as `request_id=` followed by the ID. When a client reports a failure, ask for the header and search every service's logs for it:
+
+```bash
+docker compose logs --since 24h | grep 'request_id=G33U72IYQCXWLLH5PDFP37RJOR'
+```
+
+The services log errors, not every request: a request that succeeded leaves no line.
+
+### What to do with each alert
+
+Try each alert once before going live: stop the service it watches, for example `docker compose stop rest`, wait for the alert, start it again, and check that the alert clears.
+
+| Alert | First look | Recovered when |
+| --- | --- | --- |
+| `/healthz` of the gateway | `docker compose ps`, `docker compose logs --since 1h gateway caddy`, the DNS records and the server itself | the probe answers 200 again |
+| A service's probe | `docker compose ps`, `docker compose logs --since 1h <service>` | the probe answers 200 again |
+| The read through the API, probes fine | `docker compose ps postgres`, `docker compose logs --since 1h postgres rest`, the disk | the check finds `"id":1` again |
+| Disk | `df -h`, `docker system df -v`, `du -sh backups`; remove backups already copied off the server, or unused images with `docker image prune -a` | usage is back below the threshold |
+| Backup heartbeat | `tail -n 50 backups/backup.log`, then run the backup by hand | the next backup succeeds and calls the heartbeat |
+| Certificate expiry | `docker compose logs caddy`, the DNS records, ports 80 and 443 | the checker sees a certificate with a new expiry date |
 
 ## Before going live
 
@@ -223,4 +346,7 @@ Postgres keeps the database in the `baseveo_postgres-data` volume, the storage s
 - [ ] `CORS_ALLOWED_ORIGINS` lists your application's origins and not `*`.
 - [ ] Each table your applications use has RLS enabled, with policies.
 - [ ] Backups run every day, a copy leaves the server, and you have restored one once: see [Backup and restore](/docs/self-hosting/backup/).
+- [ ] An uptime checker outside the server watches the [health probes](#health-probes) and the [read through the API](#a-read-through-the-api), with certificate expiry alerts, and a heartbeat check alerts on a missed backup.
+- [ ] An alert fires when the disk is 80 % full.
+- [ ] You triggered each alert once and saw it clear: see [What to do with each alert](#what-to-do-with-each-alert).
 - [ ] You follow the [releases](https://github.com/Baseveo/baseveo-cli/releases) to apply security fixes: see [Upgrading](/docs/self-hosting/upgrading/).
