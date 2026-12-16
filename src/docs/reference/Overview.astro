@@ -1,0 +1,65 @@
+---
+import type { Reference } from './catalog';
+
+interface Props { reference: Reference }
+const { groups, topics, quick, intro } = Astro.props.reference;
+const entries = groups.flatMap(group => group.entries);
+const quickLinks = quick.map(slug => [slug, entries.find(entry => entry.slug === slug)?.title ?? topics[slug]]);
+---
+<div class="directory">
+  <p>{intro}</p>
+  <div class="quick">
+    {quickLinks.map(([slug, label]) => <a href={slug + '/'}>{label} <span>→</span></a>)}
+  </div>
+  <div class="groups" id="api">
+    {groups.map(group => (
+      <section>
+        <h2>{group.title}</h2>
+        {group.entries.map(item => (
+          <a id={item.slug} href={item.slug + '/'}>
+            <span data-method={item.route.split(' ')[0]}>{item.route.split(' ')[0]}</span>{item.title}
+          </a>
+        ))}
+      </section>
+    ))}
+    <section>
+      <h2>{['$', 'TS'].includes(entries[0].route) ? 'Guides' : 'Concepts & setup'}</h2>
+      {Object.entries(topics).map(([slug, label]) => <a id={slug} href={slug + '/'}>{label}</a>)}
+    </section>
+  </div>
+</div>
+<script>
+  import { referenceFor } from './catalog';
+  // Keep old README bookmarks useful after splitting the reference.
+  const sections: Record<string, string> = {
+    'recovery-codes': 'second-factor',
+    'email-templates': 'emails',
+    'mobile-and-desktop-applications': 'oauth',
+    'openid-connect-providers': 'oauth',
+    google: 'oauth',
+    github: 'oauth',
+    microsoft: 'oauth',
+    apple: 'oauth',
+  };
+  function followBookmark() {
+    const anchor = location.hash.slice(1);
+    const reference = referenceFor(location.pathname.slice(1));
+    if (!reference) return;
+    if (Object.hasOwn(reference.topics, anchor) || (reference.tool && reference.groups.some(group => group.entries.some(item => item.slug === anchor)))) location.replace('./' + anchor + '/');
+    if (reference.service === 'auth' && Object.hasOwn(sections, anchor)) location.replace('./' + sections[anchor] + '/#' + anchor);
+  }
+  followBookmark();
+  window.addEventListener('hashchange', followBookmark);
+</script>
+<style>
+  p { font-size: 1.1rem; max-width: 62ch; }
+  .quick, .groups { display: grid; gap: 1rem; margin-block: 1.5rem 2.5rem; }
+  .quick { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+  .groups { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: start; gap: 2rem; }
+  h2 { font-size: 1.25rem; padding-block: .6rem; border-bottom: 1px solid var(--line); margin-bottom: .35rem; }
+  a { display: flex; align-items: center; gap: .75rem; font-size: .95rem; padding: .55rem; border-radius: 8px; text-decoration: none; color: var(--ink-soft); }
+  a:hover { color: var(--green-text); background: var(--tint); }
+  .quick a { background: var(--mint-wash); color: var(--green-text); justify-content: space-between; font-weight: 600; padding: 1rem; border: 1px solid transparent; }
+  .quick a:hover { border-color: currentColor; }
+  [data-method] { min-width: 6ch; font: 650 .77rem var(--mono); }
+</style>

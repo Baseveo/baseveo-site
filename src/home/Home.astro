@@ -1,9 +1,8 @@
 ---
 // The home page at baseveo.com. It only states what the code does today (see AGENTS.md); what it
 // may link to depends on whether the repositories are open (launch.ts).
-import '@fontsource-variable/bricolage-grotesque/opsz.css';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/jetbrains-mono';
+import '../theme.css';
+import Terrain from './Terrain.astro';
 import logoDark from '../assets/logo-dark.svg';
 import logoLight from '../assets/logo-light.svg';
 import symbol from '../assets/symbol.svg';
@@ -13,41 +12,13 @@ import { errorSample } from './samples';
 import SdkTabs from './SdkTabs.astro';
 import RequestFlow from './RequestFlow.astro';
 import Cloud from './Cloud.astro';
-import Stack from './Stack.astro';
 import StudioPreview from './StudioPreview.astro';
 
-const title = 'Baseveo: your database is the backend';
+const title = 'Baseveo — A complete Postgres backend';
 const description =
-  `A Postgres backend built in France with auth, REST, realtime and file storage. ${repositoriesOpen ? 'Self-host under Apache-2.0.' : 'Open source release coming soon.'} Baseveo Cloud is coming to France.`;
+  `A Postgres backend built in France with auth, REST, realtime and file storage. ${repositoriesOpen ? 'Self-host under Apache-2.0.' : 'Open source release coming soon.'}`;
 const canonical = new URL('/', Astro.site).href;
 const year = new Date().getFullYear();
-
-const features = [
-  {
-    title: 'Auth that covers it all',
-    text: 'Passwords, magic links, one-time codes, Google, GitHub, Apple and Microsoft, a TOTP second factor and anonymous sign-in.',
-  },
-  {
-    title: 'An API you never write',
-    text: 'A REST API generated from your schema: filters, relations, upsert, counting. Typed in your app with generated zod schemas.',
-  },
-  {
-    title: 'Live by default',
-    text: "Row changes over WebSocket, filtered by each subscriber's rights, plus broadcast and presence channels.",
-  },
-  {
-    title: 'Files with the same rules',
-    text: 'Buckets, signed URLs and per-bucket limits, guarded by the same Postgres policies as your tables.',
-  },
-  {
-    title: 'Studio and CLI',
-    text: 'A dashboard for tables, SQL, the schema, policies, users and files. A CLI for a local stack per project and migrations.',
-  },
-  {
-    title: 'Ready for what comes next',
-    text: 'Access tokens signed with ML-DSA-65 and Ed25519 together: post-quantum, without giving up proven cryptography.',
-  },
-] as const;
 
 const steps = [
   {
@@ -65,6 +36,14 @@ const steps = [
 ] as const;
 
 const questions = [
+  {
+    question: 'What does the playground run?',
+    answer: 'The two clients run in your browser with sample data. Messages stay in memory until you reset the demo or reload. The policy and client tabs show how to build it with Baseveo.',
+  },
+  {
+    question: 'Where do access rules live?',
+    answer: 'Postgres evaluates row-level security policies using the identity from the access token. The REST API, Realtime and Storage use these policies. Keep the service role key on your server because it bypasses them.',
+  },
   repositoriesOpen
     ? {
         question: 'Can I really run everything myself?',
@@ -115,7 +94,9 @@ const questions = [
     <meta name="theme-color" content="#FFFFFF" />
     <script is:inline>
       try {
-        if (localStorage.getItem('baseveo-theme') === 'night') {
+        const preference = localStorage.getItem('starlight-theme') ??
+          (localStorage.getItem('baseveo-theme') === 'night' ? 'dark' : '');
+        if (preference === 'dark' || (!preference && matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.dataset.night = '';
         }
       } catch { /* Storage is optional. */ }
@@ -125,11 +106,16 @@ const questions = [
     <a class="skip" href="#main">Skip to content</a>
     <header class="nav wrap">
       <a href="/" class="brand"><img class="night-logo" src={logoDark.src} alt="Baseveo" width="118" height="34" /><img class="day-logo" src={logoLight.src} alt="Baseveo" width="118" height="34" /></a>
-      <nav aria-label="Main">
-        <a href="#product">Product</a>
-        {documentationOnline && <a href={links.docs}>Docs</a>}
-        <a href="#self-host">Self-hosting</a>
-        <a href="#sdk">SDK</a>
+      <button type="button" class="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="navigation" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path class="bars" d="M3 6h18M3 12h18M3 18h18"/>
+          <path class="cross" d="M5 5l14 14M19 5 5 19"/>
+        </svg>
+      </button>
+      <nav id="navigation" aria-label="Main">
+        <a href="#product">Platform</a>
+        <a href="#sdk">Developers</a>
+        <a href="#hosting">Hosting</a>
         <a href="#questions">FAQ</a>
       </nav>
       <div class="tools">
@@ -142,74 +128,61 @@ const questions = [
             </g>
           </svg>
         </button>
-        <a class="button dark small" href="#hosting">Baseveo Cloud <span aria-hidden="true">↘</span></a>
+        {documentationOnline ? <a class="button dark small" href={links.docs}>Documentation <span aria-hidden="true">↗</span></a> : <a class="button dark small" href="#studio">Playground</a>}
       </div>
     </header>
 
     <main id="main">
       <section class="hero">
+        <Terrain />
         <div class="wrap intro">
           <div class="copy">
             <span class="badge">Built in France · {repositoriesOpen ? 'Open source' : 'Open source soon'}</span>
-            <h1>Your database<br />is the <span>backend.</span></h1>
+            <h1>One database.<br /><span>Your whole backend.</span></h1>
             <p class="lead">
-              Auth, REST, realtime and files on one Postgres database. Baseveo Cloud will manage it for you in France. You can also {repositoriesOpen ? 'self-host today.' : 'self-host the full stack when the source opens.'}
+              Build on Postgres with authentication, a REST API, realtime updates and file storage. Write your access rules once in SQL.
             </p>
             <div class="actions">
-              <a class="button accent" href="#hosting">Explore Cloud <span aria-hidden="true">→</span></a>
-              <a class="button outline" href={repositoriesOpen ? links.gettingStarted : '#studio'}>
-                {repositoriesOpen ? 'Get started' : 'Try the demo'}
-              </a>
+              <a class="button accent" href="#studio">Try the playground <span aria-hidden="true">↓</span></a>
+              {documentationOnline && <a class="button outline" href={links.gettingStarted}>
+                Read the guide
+              </a>}
             </div>
           </div>
-          <div class="art">
-            <Stack />
+
             <button type="button" class="motion" aria-label="Pause animations" title="Pause animations" hidden>
               <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path class="pause" d="M4 3h3v10H4zm5 0h3v10H9z"/>
                 <path class="play" d="M4 2l10 6-10 6z"/>
               </svg>
             </button>
-          </div>
         </div>
       </section>
 
-      <section class="wrap block" id="studio" aria-label="Studio">
+      <section class="wrap block" id="studio" aria-label="Realtime playground">
         <StudioPreview />
-      </section>
-
-      <section class="wrap block" id="hosting" aria-label="Baseveo Cloud and self-hosting">
-        <Cloud />
       </section>
 
       <section class="wrap block" id="product" aria-labelledby="architecture-title">
         <RequestFlow />
       </section>
 
-      <section class="wrap block stack" id="sdk">
+      <section class="developer block" id="sdk">
+        <div class="wrap stack">
         <div class="heading">
-          <span class="eyebrow">One client</span>
-          <h2>The whole backend, from one SDK.</h2>
+          <span class="eyebrow">JavaScript SDK</span>
+          <h2>From SQL to TypeScript.</h2>
         </div>
         <SdkTabs />
+        </div>
       </section>
 
-      <section class="wrap block features" aria-label="Features">
-        {
-          features.map((feature, index) => (
-            <div>
-              <span class="number">{String(index + 1).padStart(2, '0')}</span>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
-            </div>
-          ))
-        }
-      </section>
-
-      <section class="wrap block stack" id="local">
+      <section class="wrap block split" id="local">
         <div class="heading">
-          <span class="eyebrow">Four commands</span>
-          <h2>From an empty folder to a typed API.</h2>
+          <span class="eyebrow">Local development</span>
+          <h2>Start on your machine.</h2>
+          <p>Run a project with Docker, manage its data in Studio and keep your database changes in version control.</p>
+          {documentationOnline && <a href={links.cli}>Explore the CLI →</a>}
         </div>
         <div class="terminal">
           <div class="bar"><span>~/my-project</span> CLI walkthrough</div>
@@ -227,26 +200,30 @@ const questions = [
         </div>
       </section>
 
-      <section class="wrap block errors">
+      <section class="wrap block split errors">
         <div class="heading">
-          <span class="eyebrow">Detailed errors</span>
-          <h2 class="smaller">Errors that tell you what to fix.</h2>
+          <span class="eyebrow">Debugging</span>
+          <h2 class="smaller">Spot the typo.</h2>
           <p>
-            Every error names its precise reason, the part of the request involved and, when it can, a suggestion. Each one
-            carries a request ID you can find in the logs.
+            Ask for <code>titel</code> and the API can suggest <code>title</code>. Use the request ID to find the same call in the gateway logs.
           </p>
+          {documentationOnline && <a href={links.sdk + 'results-and-errors/'}>Handle SDK errors →</a>}
         </div>
         <div class="code-light">
           <pre set:html={highlight(errorSample)} />
         </div>
       </section>
 
-      <section class="wrap narrow block" id="questions" aria-labelledby="questions-title">
-        <h2 id="questions-title" class="smaller center">Questions</h2>
+      <section class="wrap block" id="hosting" aria-label="Baseveo Cloud and self-hosting">
+        <Cloud />
+      </section>
+
+      <section class="wrap block split" id="questions" aria-labelledby="questions-title">
+        <div class="heading"><span class="eyebrow">FAQ</span><h2 id="questions-title">Common questions.</h2></div>
         <div class="faq">
           {
             questions.map((item, index) => (
-              <details open={index === 0}>
+              <details open={index === 1}>
                 <summary>{item.question}</summary>
                 <p>{item.answer}</p>
               </details>
@@ -255,9 +232,9 @@ const questions = [
         </div>
       </section>
 
-      <section class="wrap block closing">
+      <section class="closing">
         <img src={symbol.src} alt="" width="64" height="71" />
-        <h2 class="large">Start with your database.</h2>
+        <h2 class="large">Build your first table.</h2>
         {
           repositoriesOpen ? (
             <div class="actions">
@@ -266,8 +243,8 @@ const questions = [
             </div>
           ) : (
             <div class="actions">
-              <a class="button accent" href="#hosting">Explore Baseveo Cloud <span aria-hidden="true">↑</span></a>
-              <a class="button outline" href="#self-host">Self-hosting</a>
+              <a class="button accent" href="#studio">Back to the playground <span aria-hidden="true">↑</span></a>
+              {documentationOnline && <a class="button outline" href={links.gettingStarted + 'create-a-table/'}>Open the tutorial</a>}
             </div>
           )
         }
@@ -283,20 +260,12 @@ const questions = [
         <div>
           <span class="footer-title">Product</span>
           {
-            repositoriesOpen ? (
-              <>
-                <a href={links.auth}>Auth</a>
-                <a href={links.rest}>REST API</a>
-                <a href={links.realtime}>Realtime</a>
-                <a href={links.storage}>Storage</a>
-              </>
-            ) : (
-              <>
-                <a href="#product">How it works</a>
-                <a href="#hosting">Self-hosting and cloud</a>
-                <a href="#questions">Questions</a>
-              </>
-            )
+            documentationOnline && <>
+              <a href={links.auth}>Authentication</a>
+              <a href={links.rest}>REST API</a>
+              <a href={links.realtime}>Realtime</a>
+              <a href={links.storage}>File storage</a>
+            </>
           }
         </div>
         {
@@ -312,6 +281,9 @@ const questions = [
         }
         <div>
           <span class="footer-title">Project</span>
+          <a href="#studio">Playground</a>
+          <a href="#hosting">Hosting options</a>
+          <a href="#questions">FAQ</a>
           <a href={links.license}>Apache-2.0 license</a>
         </div>
       </div>
@@ -332,7 +304,7 @@ const questions = [
           const night = root.toggleAttribute('data-night');
           syncTheme();
           try {
-            localStorage.setItem('baseveo-theme', night ? 'night' : 'day');
+            localStorage.setItem('starlight-theme', night ? 'dark' : 'light');
           } catch { /* Keep the current theme for this page. */ }
         };
         if (!document.startViewTransition || root.hasAttribute('data-paused') ||
@@ -344,6 +316,31 @@ const questions = [
         root.style.setProperty('--origin', `${rect.left + rect.width / 2}px ${rect.top + rect.height / 2}px`);
         document.startViewTransition(change);
       });
+
+      const menu = document.querySelector<HTMLButtonElement>('.menu')!;
+      const navigation = document.querySelector('#navigation')!;
+      menu.hidden = false;
+      function closeMenu() {
+        menu.setAttribute('aria-expanded', 'false');
+      }
+      menu.addEventListener('click', () => {
+        menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+      });
+      navigation.addEventListener('click', closeMenu);
+      function closeOutside(event: Event) {
+        if (event.target instanceof Node && !menu.contains(event.target) && !navigation.contains(event.target)) {
+          closeMenu();
+        }
+      }
+      document.addEventListener('click', closeOutside);
+      document.addEventListener('focusin', closeOutside);
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+          closeMenu();
+          menu.focus();
+        }
+      });
+      matchMedia('(max-width: 920px)').addEventListener('change', closeMenu);
 
       const commands = document.querySelectorAll<HTMLButtonElement>('.terminal button');
       for (const command of commands) {
@@ -373,53 +370,12 @@ const questions = [
           observer.unobserve(entry.target);
         }
       });
-      document.querySelectorAll('.block, .features > div, .steps li, .cloud svg').forEach(item => observer.observe(item));
+      document.querySelectorAll('.block, .steps li, .cloud svg').forEach(item => observer.observe(item));
     </script>
   </body>
 </html>
 
 <style is:global>
-  :root {
-    --settle: cubic-bezier(.25, .6, .3, 1);
-    --paper: #fff;
-    --surface: #fff;
-    --tint: #f7fafb;
-    --navy: #061b2d;
-    --halo: #dcfcf4;
-    --grid: #abceca;
-    --accent: #008976;
-    --syntax: #1d5fbf;
-    --ink: #061b2d;
-    --ink-soft: #3d4d58;
-    --ink-muted: #5a6a74;
-    --line: #dce3df;
-    --line-soft: #e8ecea;
-    --line-strong: #c9d3ce;
-    --mint: #59f3d0;
-    --mint-wash: #e4f8ef;
-    --green-text: #007966;
-    --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-    --body: 'Inter Variable', system-ui, sans-serif;
-    --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-  }
-  :root[data-night] {
-    color-scheme: dark;
-    --paper: #04101e;
-    --surface: #0c2032;
-    --tint: #091a2b;
-    --ink: #f1fbff;
-    --ink-soft: #c0d0df;
-    --ink-muted: #9eb4c6;
-    --line: #264259;
-    --line-soft: #193449;
-    --line-strong: #3a566b;
-    --green-text: #59f3d0;
-    --mint-wash: #0b403f;
-    --halo: #00524f;
-    --grid: #32897f;
-    --accent: #59f3d0;
-    --syntax: #9cc4ff;
-  }
   html[data-night] :is(.day-logo, .moon),
   html:not([data-night]) :is(.night-logo, .sun) { display: none !important; }
   ::view-transition-old(root), ::view-transition-new(root) {
@@ -467,10 +423,10 @@ const questions = [
     outline-offset: 3px;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :is(.entered, .copy > *, .panel:not([hidden]), details[open] p, tr[data-owner]:not([hidden])) {
+    :is(.entered, .copy > *, .panel:not([hidden]), details[open] p) {
       animation: rise .95s var(--settle) backwards;
     }
-    .panel:not([hidden]), details[open] p, tr[data-owner]:not([hidden]) { animation-duration: .55s; }
+    .panel:not([hidden]), details[open] p { animation-duration: .55s; }
     .entered .heading > *, .entered .pitch > * {
       animation: focus-in 1.15s var(--settle) backwards;
     }
@@ -485,7 +441,7 @@ const questions = [
     .copy > :nth-child(2) { animation-delay: .08s; }
     .copy > :nth-child(3) { animation-delay: .16s; }
     .copy > :nth-child(4) { animation-delay: .24s; }
-    :is(.features, .steps) > .entered:nth-child(even) { animation-delay: .1s; }
+    .steps > .entered:nth-child(even) { animation-delay: .1s; }
     html:not([data-paused]) :is(.button, .pitch a, .theme, .motion) {
       transition: scale .24s var(--settle), background-color .2s, box-shadow .25s;
     }
@@ -508,7 +464,7 @@ const questions = [
     from { opacity: 0; transform: translateY(14px); }
   }
   html[data-paused] { scroll-behavior: auto; }
-  html[data-paused] :is(.entered, .entered .heading > *, .entered .pitch > *, .endpoint, .copy > *, .panel, details p, tr[data-owner]) {
+  html[data-paused] :is(.entered, .entered .heading > *, .entered .pitch > *, .endpoint, .copy > *, .panel, details p) {
     animation-duration: 0s;
     animation-delay: 0s;
   }
@@ -544,12 +500,11 @@ const questions = [
     padding-left: 32px;
     padding-right: 32px;
   }
-  .narrow {
-    max-width: 860px;
-  }
+
   .block {
     padding-bottom: 112px;
   }
+
   .stack {
     display: flex;
     flex-direction: column;
@@ -577,9 +532,7 @@ const questions = [
     line-height: 1;
     letter-spacing: -0.02em;
   }
-  .center {
-    text-align: center;
-  }
+
   p {
     margin: 0;
   }
@@ -592,7 +545,8 @@ const questions = [
     align-items: center;
   }
   .tools { display: flex; align-items: center; gap: 12px; }
-  .theme {
+  .menu { display: none; }
+  .menu, .theme {
     width: 40px;
     height: 40px;
     border-radius: 50%;
@@ -601,8 +555,8 @@ const questions = [
     border: 1px solid var(--line);
     color: var(--ink);
   }
-  .theme svg { vertical-align: middle; }
-  .theme:hover { background: var(--mint-wash); }
+  .menu svg, .theme svg { vertical-align: middle; }
+  .menu:hover, .theme:hover { background: var(--mint-wash); }
   @media (max-width: 410px) {
     .tools { gap: 5px; }
     .tools .button.small { padding-inline: 8px; }
@@ -616,7 +570,7 @@ const questions = [
   }
   .brand img {
     display: block;
-    width: 140px;
+    width: 132px;
     height: auto;
   }
   .nav nav {
@@ -654,7 +608,7 @@ const questions = [
     background: var(--green-text);
   }
   .button.accent {
-    background: #34e7bc;
+    background: var(--action);
     color: var(--navy);
   }
   .button.accent:hover {
@@ -673,27 +627,19 @@ const questions = [
     gap: 12px;
   }
 
-  /* Hero */
   .hero {
-    border-top: 1px solid var(--line-soft);
-    background: radial-gradient(ellipse 42% 65% at 73% 54%, var(--halo), transparent);
     position: relative;
     isolation: isolate;
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(var(--grid) 1px, transparent 1px) center / 20px 20px;
-    mask-image: radial-gradient(ellipse 44% 64% at 75% 48%, black, transparent);
+    overflow: hidden;
+    border-top: 1px solid var(--line-soft);
+    background: radial-gradient(ellipse at 50% 110%, var(--halo), transparent 70%);
   }
   .intro {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    padding-block: clamp(48px, 5vw, 80px);
+    text-align: center;
+    padding-block: clamp(60px, 5.2vw, 92px) 174px;
   }
+  .actions, .badge { justify-content: center; }
+  .badge { width: fit-content; margin-inline: auto; padding: 5px 12px; background: var(--surface); border-radius: 30px; border: 1px solid var(--line); }
   .badge {
     font: 500 13px var(--mono);
     color: var(--green-text);
@@ -708,29 +654,14 @@ const questions = [
     background: linear-gradient(90deg, #224bbb 33.33%, white 33.33% 66.67%, #e84152 66.67%);
     box-shadow: 0 0 0 1px var(--line);
   }
-  h1 {
-    font-size: min(6.35vw, 78px);
-    font-weight: 740;
-    line-height: 1.01;
-    letter-spacing: -.023em;
-  }
-  h1 span {
-    color: var(--accent);
-  }
-  .lead {
-    max-width: 490px;
-    font-size: 18px;
-    color: var(--ink-soft);
-    margin-block: 24px 32px;
-  }
-  .art {
-    display: flex;
-    position: relative;
-  }
+  h1 { font-size: clamp(54px, 6.7vw, 98px); font-weight: 720; line-height: .99; letter-spacing: -.032em; }
+  h1 span { color: var(--green-text); }
+  .lead { max-width: 590px; margin: 24px auto 28px; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.55; color: var(--ink-soft); text-wrap: balance; }
+  #studio { position: relative; margin-top: -108px; max-width: 1090px; }
   .motion {
     position: absolute;
-    bottom: 0;
-    right: 0;
+    bottom: 135px;
+    right: 3%;
     border-radius: 50%;
     width: 40px;
     height: 40px;
@@ -747,52 +678,40 @@ const questions = [
   }
   @media (max-width: 920px) {
     .nav {
+      position: relative;
+      z-index: 2;
       flex-wrap: wrap;
     }
+    .tools { margin-left: auto; }
+    .menu:not([hidden]) { display: block; order: 2; }
+    .menu[aria-expanded="false"] .cross,
+    .menu[aria-expanded="true"] .bars,
+    .menu:not([hidden])[aria-expanded="false"] + nav { display: none; }
+    .menu[aria-expanded="true"] + nav {
+      position: absolute;
+      top: 100%;
+      right: 20px;
+      width: min(300px, 100% - 40px);
+      display: grid;
+      justify-content: stretch;
+      gap: 0;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      box-shadow: 0 14px 36px #061b2d26;
+    }
+    .menu + nav a { padding: 10px 14px; border-radius: 8px; }
+    .menu + nav a:hover { background: var(--mint-wash); }
     .nav nav {
       order: 1;
       width: 100%;
       justify-content: center;
       flex-wrap: wrap;
     }
-    .intro {
-      grid-template-columns: 1fr;
-      text-align: center;
-      justify-items: center;
-      gap: 16px;
-      padding-bottom: 28px;
-    }
-    .badge, .actions {
-      justify-content: center;
-    }
-    .art {
-      width: min(100%, 500px);
-    }
-    .hero {
-      background: radial-gradient(ellipse 65% 35% at 50% 75%, var(--halo), transparent);
-    }
-    .hero::before {
-      mask-image: radial-gradient(ellipse 65% 35% at 50% 75%, black, transparent);
-    }
-    h1 {
-      font-size: min(11.6vw, 68px);
-    }
-  }
-
-  /* Let the preview settle into place as it enters the viewport. */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) and (min-width: 921px) {
-      :global(html:not([data-paused])) #studio :global(.window) {
-        animation: unfold linear backwards;
-        animation-timeline: view();
-        animation-range: entry 0% entry 100%;
-        transform-origin: top center;
-      }
-    }
-  }
-  @keyframes unfold {
-    from { transform: perspective(1400px) rotateX(7deg) scale(.96); }
-    to { transform: perspective(1400px) rotateX(0) scale(1); }
+    h1 { font-size: min(8.9vw, 74px); }
+    .motion { width: 34px; height: 34px; }
+    .lead { max-width: min(80%, 540px); }
   }
 
   /* Section headings */
@@ -814,28 +733,23 @@ const questions = [
     letter-spacing: 0.08em;
   }
 
-  /* Features */
-  .features {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-    gap: 56px 48px;
+  .developer {
+    padding-top: clamp(48px, 6vw, 88px);
+    padding-bottom: clamp(48px, 6vw, 88px);
+    margin-bottom: clamp(70px, 8vw, 112px);
+    background: var(--tint);
+    border-block: 1px solid var(--line);
   }
-  .features div {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .number {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--green-text);
-  }
-  .features h3 {
-    font-size: 26px;
-    letter-spacing: -0.02em;
-  }
-  .features p {
-    color: var(--ink-soft);
+  .split { display:grid; grid-template-columns:minmax(0, .8fr) minmax(0, 1.2fr); align-items:center; gap:7%; }
+  .heading a { width:fit-content; font-weight:600; margin-top:10px; }
+  .heading h2 { letter-spacing:-.04em; }
+  .errors .heading { grid-column:2; grid-row:1; }
+  .errors { grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr); }
+  .terminal { min-width:0; }
+  .terminal p { min-height:86px; }
+  @media(max-width:960px) {
+    .split { grid-template-columns:minmax(0,1fr); gap:28px; }
+    .errors .heading { grid-column:auto; }
   }
 
   /* CLI walkthrough */
@@ -859,7 +773,7 @@ const questions = [
   .steps { list-style: none; margin: 0; padding: 14px; }
   .steps button {
     display: grid;
-    grid-template-columns: 35% 1fr;
+    grid-template-columns: 38% minmax(0,1fr); gap:8px;
     align-items: center;
     width: 100%;
     border: 0;
@@ -869,11 +783,11 @@ const questions = [
     background: transparent;
     color: inherit;
     cursor: pointer;
-    font: 500 16px var(--body);
+    font: 500 14px var(--body);
   }
   .steps button:hover { background: #102b40; }
   .steps button[aria-pressed=true] { background: #0c403f; color: var(--mint); }
-  .steps code { font: 14px/1.6 var(--mono); overflow-wrap: anywhere; }
+  .steps code { font: 13px/1.6 var(--mono); overflow-wrap: anywhere; }
   .steps code::before { content: '$ '; color: var(--mint); }
   .steps button[aria-pressed=true] code::after {
     content: '';
@@ -896,15 +810,6 @@ const questions = [
   }
 
   /* Errors */
-  .errors {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-    gap: 48px;
-    align-items: center;
-  }
-  .errors .heading {
-    gap: 16px;
-  }
   .code-light {
     padding: 28px;
     border-radius: 12px;
@@ -913,6 +818,8 @@ const questions = [
     overflow-x: auto;
   }
   .code-light pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     margin: 0;
     font-family: var(--mono);
     font-size: 13px;
@@ -929,11 +836,7 @@ const questions = [
   }
 
   /* Questions */
-  #questions {
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-  }
+  #questions { align-items:start; }
   .faq {
     border-top: 1px solid var(--line);
   }
@@ -969,6 +872,8 @@ const questions = [
 
   /* Closing */
   .closing {
+    background:radial-gradient(ellipse at 50% 100%,var(--halo),transparent 72%);
+    padding: 28px 20px 94px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1032,12 +937,12 @@ const questions = [
       width: 112px;
     }
     .nav {
-      gap: 14px 6px;
-      padding-block: 16px;
+      gap: 8px;
+      padding-block: 12px;
     }
     .nav nav {
-      font-size: 13px;
-      gap: 12px 16px;
+      font-size: 16px;
+      gap: 0;
     }
     .button, .button.small {
       padding: 11px 12px;
@@ -1052,13 +957,18 @@ const questions = [
       font-size: 16px;
       margin-block: 20px 24px;
     }
-    .motion { bottom: -14px; }
-    .intro { padding-bottom: 44px; }
+    .motion { bottom:94px; }
+    .intro { padding-block: 48px 145px; }
+    .lead { max-width: 100%; }
+    #studio { margin-top:-82px; }
+    .footer-grid { grid-template-columns:1fr 1fr; gap:24px 12px; font-size:14px; }
+    .footer-brand { grid-column:1 / -1; }
+    .closing { padding-bottom:60px; }
     .block {
       padding-bottom: 80px;
     }
     .code-light {
-      padding: 22px;
+      padding: 16px;
     }
   }
 </style>

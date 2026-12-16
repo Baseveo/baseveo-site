@@ -1,372 +1,264 @@
 ---
-import symbol from '../assets/symbol.svg';
+import { people, initialMessages, visibleMessages } from './messages';
+import { icons } from './icons';
+import { highlight } from './highlight';
+import { documentationOnline, links } from './launch';
 
-// Simulate the read_todos policy locally. No credentials or backend required.
-const rows = [
-  { id: 1, owner: 'Alice', title: 'Sketch the schema', done: true },
-  { id: 2, owner: 'Alice', title: 'Write the migration', done: false },
-  { id: 3, owner: 'Sam', title: 'Invite the team', shared: true, done: false },
-  { id: 4, owner: 'Sam', title: 'Enable two-factor auth', done: false },
-] as const;
+const migration = `CREATE TABLE public.messages (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  author uuid NOT NULL DEFAULT baseveo.user_id(),
+  body text NOT NULL,
+  shared boolean NOT NULL DEFAULT false
+);
+
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT ON public.messages TO authenticated;
+
+CREATE POLICY read_messages ON public.messages
+  FOR SELECT TO authenticated
+  USING (shared OR author = baseveo.user_id());
+
+CREATE POLICY send_messages ON public.messages
+  FOR INSERT TO authenticated
+  WITH CHECK (author = baseveo.user_id());
+
+ALTER PUBLICATION baseveo_realtime ADD TABLE public.messages;`;
+const client = `// Run in each signed-in client.
+const subscription = baseveo.realtime.subscribe(
+  { table: 'messages', event: 'INSERT' },
+  { onChange: change => console.log(change.record) }
+);
+
+// Only the sender receives this note.
+const { error } = await baseveo.from('messages').insert({
+  body: 'Remember to update the screenshots.',
+  shared: false
+});
+if (error) throw error;`;
+const samples = [
+  { title: 'Postgres policy', filename: 'messages.sql', code: migration, text: 'Apply this migration once. Anyone signed in can read shared messages. Only the author can read a private note. Realtime checks the same SELECT policy on each insert.', href: links.rest + 'making-a-table-accessible/' },
+  { title: 'Client code', filename: 'client.ts', code: client, text: 'Use two signed-in clients and wait for both subscriptions to connect. Set shared to true to deliver a message to everyone. The database fills in the sender’s ID.', href: links.sdk + 'realtime/' },
+];
 ---
-
-<figure class="window">
-  <div class="chrome" aria-hidden="true">
-    <img src={symbol.src} width="24" height="27" alt="" />
-    <strong>Studio</strong>
-    <span>/</span> my-project
-    <small>Interactive demo</small>
+<div class="window" data-playground>
+  <div class="top">
+    <strong><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d={icons.realtime}/></svg>Realtime playground</strong>
+    <div class="modes" role="group" aria-label="Playground view">
+      {['Preview', ...samples.map(sample => sample.title)].map((title, index) =>
+        <button type="button" aria-pressed={index === 0} data-mode={index}>{title}</button>)}
+    </div>
+    <button class="reset" type="button" data-reset>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reset
+    </button>
   </div>
-  <div class="body">
-    <div class="side">
-      <strong>Row visibility</strong>
-      <p>Readers see their own tasks and shared tasks. Toggle a task to see who gets the update.</p>
-      <div class="readers" role="group" aria-label="View rows as">
-        {['All rows', 'Alice', 'Sam'].map((reader, index) => (
-          <button type="button" aria-pressed={index === 0} data-reader={index ? reader : ''}>
-            <span aria-hidden="true">{index ? reader[0] : '▦'}</span>{reader}
-          </button>
-        ))}
+  <div data-pane>
+    <div class="brief">
+      <h2 id="demo-title">Who gets the message?</h2>
+      <p>Send a shared message, then try a private note. One Postgres policy decides what each user sees.</p>
+    </div>
+    <div class="pair">
+      {people.map((name, index) => (
+        <section class="chat" aria-label={name + '’s view'}>
+          <div class="identity"><b>{name[0]}</b><strong>{name}</strong><span>Simulated client</span></div>
+          <div class="history" role="log" tabindex="0" aria-label={name + ' messages'}>
+            {visibleMessages(initialMessages, name).map(message => (
+              <div class:list={['bubble', { mine: message.author === name, private: !message.shared }]}>{message.body}</div>
+            ))}
+          </div>
+          <div class="compose">
+            <div class="input">
+              <input aria-label={`Message from ${name}`} autocomplete="off" maxlength="160" placeholder={`Write as ${name}…`} value={index ? 'Let’s go!' : 'The site is live!'} />
+              <button type="button" aria-label={`Send as ${name}`} class="send">
+                <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+              </button>
+            </div>
+            <div class="audience" role="group" aria-label={name + ' message visibility'}>
+              <button type="button" aria-pressed="true">Everyone</button>
+              <button type="button" aria-pressed="false"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d={icons.auth}/></svg>Only me</button>
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+    <div class="status"><code>INSERT</code><output>Only Alice received her private note.</output><small>Local simulation</small></div>
+  </div>
+  {samples.map(sample => (
+    <div class="source" data-pane hidden>
+      <div>
+        <h3>{sample.title}</h3>
+        <p>{sample.text}</p>
+        {documentationOnline && <a href={sample.href}>Read the guide →</a>}
+      </div>
+      <div class="file">
+        <div><span>{sample.filename}</span><button type="button" data-copy>Copy</button></div>
+        <pre tabindex="0"><code set:html={highlight(sample.code)} /></pre>
       </div>
     </div>
-    <div class="main">
-      <div class="head">
-        <strong>todos</strong>
-        <span class="rls">RLS on · read_todos</span>
-        <output>4 rows</output>
-      </div>
-      <div class="grid">
-        <table>
-          <thead>
-            <tr><th>id</th><th>owner</th><th>title</th><th>done</th></tr>
-          </thead>
-          <tbody>
-            {
-              rows.map((row) => (
-                <tr data-owner={row.owner}>
-                  <td>{row.id}</td>
-                  <td class="muted">{row.owner}</td>
-                  <td>{row.title} {'shared' in row && <small class="shared">Shared</small>}</td>
-                  <td>
-                    <button class="toggle" type="button" role="switch" aria-label={row.title}
-                      aria-checked={row.done} data-shared={'shared' in row}>
-                      <span aria-hidden="true"></span>
-                    </button>
-                  </td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
-      </div>
-      <code><b>USING</b> (shared OR owner = baseveo.user_id())</code>
-    </div>
-  </div>
-  <div class="stream" role="status" aria-atomic="true">
-    <strong>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M1 12h5l4-9 4 18 4-9h5"/>
-      </svg>
-      Realtime
-    </strong>
-    {['Alice', 'Sam'].map(reader => (
-      <div data-subscriber={reader}>
-        <b>{reader}</b>
-        <span>Listening for changes…</span>
-      </div>
-    ))}
-  </div>
-  <figcaption class="visually-hidden">Studio preview with sample data. Owner names stand for user IDs.</figcaption>
-</figure>
+  ))}
+  <noscript>Enable JavaScript to send simulated messages and view the code.</noscript>
+</div>
 
 <script>
-  const preview = document.querySelector('#studio');
-  if (preview) {
-    const readers = preview.querySelectorAll<HTMLButtonElement>('[data-reader]');
-    const rows = preview.querySelectorAll<HTMLTableRowElement>('[data-owner]');
-    const count = preview.querySelector('output')!;
-    for (const row of rows) {
-      const toggle = row.querySelector<HTMLButtonElement>('.toggle')!;
-      toggle.addEventListener('click', () => {
-        const done = toggle.getAttribute('aria-checked') !== 'true';
-        toggle.setAttribute('aria-checked', String(done));
-        for (const client of preview.querySelectorAll<HTMLElement>('[data-subscriber]')) {
-          const delivered = canRead(row, client.dataset.subscriber!);
-          client.classList.toggle('received', delivered);
-          const message = document.createElement('span');
-          message.textContent = delivered
-            ? `${toggle.getAttribute('aria-label')} · ${done ? 'Done' : 'Open'}`
-            : 'No update · Private row';
-          client.querySelector('span')!.replaceWith(message);
-        }
+  import { addMessage, visibleMessages, initialMessages, people, type Message } from './messages';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-playground]')) {
+    const modes = root.querySelectorAll<HTMLButtonElement>('[data-mode]');
+    const panes = root.querySelectorAll<HTMLElement>('[data-pane]');
+    const chats = root.querySelectorAll<HTMLElement>('.chat');
+    const status = root.querySelector('output')!;
+    const original = status.textContent;
+    const histories: (readonly Message[])[] = people.map(reader => visibleMessages(initialMessages, reader));
+    function select(index: number) {
+      modes.forEach((mode, position) => mode.setAttribute('aria-pressed', String(index === position)));
+      panes.forEach((pane, position) => pane.hidden = position !== index);
+    }
+    modes.forEach((mode, index) => mode.addEventListener('click', () => select(index)));
+    function render(chat: HTMLElement, reader: Message['author'], messages: readonly Message[]) {
+      const log = chat.querySelector<HTMLElement>('.history')!;
+      for (const message of messages) {
+        const bubble = document.createElement('div');
+        bubble.className = 'bubble';
+        bubble.classList.toggle('mine', message.author === reader);
+        bubble.classList.toggle('private', !message.shared);
+        bubble.textContent = message.body;
+        log.append(bubble);
+      }
+      log.scrollTop = log.scrollHeight;
+    }
+    chats.forEach((chat, index) => {
+      const input = chat.querySelector('input')!;
+      const send = chat.querySelector<HTMLButtonElement>('.send')!;
+      const audience = chat.querySelectorAll<HTMLButtonElement>('.audience button');
+      for (const option of audience) {
+        option.addEventListener('click', () => {
+          for (const choice of audience) choice.setAttribute('aria-pressed', String(choice === option));
+        });
+      }
+      function submit() {
+        const author = people[index];
+        const shared = audience[0].getAttribute('aria-pressed') === 'true';
+        const draft = { author, body: input.value, shared };
+        if (send.disabled) return;
+        chats.forEach((recipient, position) => {
+          const reader = people[position];
+          const previous = histories[position];
+          const next = addMessage(previous, draft, reader);
+          if (previous === next) return;
+          if (next.length === previous.length) recipient.querySelector('.history')!.firstElementChild!.remove();
+          histories[position] = next;
+          render(recipient, reader, next.slice(-1));
+        });
+        status.textContent = shared
+          ? 'Alice and Sam received the message. The row is shared.'
+          : `Only ${author} received the note. Postgres hides it from ${people[1-index]}.`;
+        input.value = '';
+        send.disabled = true;
+        input.focus();
+      }
+      input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) submit();
       });
-    }
-    function canRead(row: HTMLTableRowElement, reader: string) {
-      return row.dataset.owner === reader || !!row.querySelector('[data-shared="true"]');
-    }
-    for (const button of readers) {
-      button.addEventListener('click', () => {
-        for (const reader of readers) reader.setAttribute('aria-pressed', String(reader === button));
-        const owner = button.dataset.reader;
-        let visible = 0;
-        for (const row of rows) {
-          row.hidden = !!owner && !canRead(row, owner);
-          if (!row.hidden) visible++;
+      send.addEventListener('click', submit);
+    });
+    root.querySelector('[data-reset]')!.addEventListener('click', () => {
+      select(0);
+      chats.forEach((chat, index) => {
+        const input = chat.querySelector('input')!;
+        input.value = input.defaultValue;
+        chat.querySelector<HTMLButtonElement>('.send')!.disabled = false;
+        chat.querySelector<HTMLButtonElement>('.audience button')!.click();
+        chat.querySelector('.history')!.replaceChildren();
+        histories[index] = visibleMessages(initialMessages, people[index]);
+        render(chat, people[index], histories[index]);
+      });
+      status.textContent = original;
+    });
+    for (const button of root.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+      button.addEventListener('click', async () => {
+        const code = button.closest('.file')!.querySelector('code')!;
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.textContent = 'Copied';
+        } catch {
+          window.getSelection()?.selectAllChildren(code);
+          button.textContent = 'Copy manually';
         }
-        count.value = `${visible} rows${owner ? ' for ' + owner : ''}`;
+        setTimeout(() => { button.textContent = 'Copy'; }, 2200);
       });
     }
   }
 </script>
 
 <style>
-  .window {
-    margin: 0;
-    border-radius: 14px;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    box-shadow: 0 0 0 7px color-mix(in srgb, var(--line-soft) 55%, transparent), 0 24px 60px -24px #062d4430;
-    overflow: hidden;
+  .window { background:var(--surface); border:1px solid var(--line); border-radius:20px; box-shadow:0 0 0 7px color-mix(in srgb,var(--surface) 60%,transparent),0 25px 70px -24px #06374238; overflow:clip; }
+  .top,.top strong,button,.identity,.audience,.status,.input,.file > div { display:flex; align-items:center; gap:9px; }
+  .top { padding:13px 24px; background:var(--navy); color:white; justify-content:space-between; }
+  .top strong { font-size:15px; }
+  .top strong svg { color:var(--mint); }
+  button { font:600 13px var(--body); cursor:pointer; padding:9px 13px; border:0; border-radius:7px; color:inherit; background:none; justify-content:center; }
+  .modes,.audience { display:flex; border-radius:10px; padding:4px; background:#ffffff0e; color:#c3d6e0; gap:2px; }
+  .modes button:hover,.reset:hover,.file button:hover { color:white; background:#ffffff19; }
+  .modes button[aria-pressed=true] { background:#294355; color:white; box-shadow:0 1px 5px #0002; }
+  .reset { color:#bcd2dc; }
+  .brief { padding:25px 30px 21px; }
+  h2,h3 { letter-spacing:-.03em; font:680 clamp(25px,3vw,34px)/1.16 var(--display); margin:0; }
+  p { color:var(--ink-soft); font-size:15px; margin:7px 0 0; }
+  .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; padding:0 30px 22px; }
+  .chat { border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .identity { padding:13px 18px; font-size:15px; border-bottom:1px solid var(--line-soft); }
+  .identity b { background:var(--action); color:var(--navy); border-radius:50%; width:32px; height:32px; display:grid; place-items:center; }
+  .chat + .chat .identity b { background:#c9dafa; }
+  .identity span { margin-left:auto; font-size:12px; color:var(--ink-muted); }
+  .identity span::before { content:''; display:inline-block; background:#00bb91; width:7px; height:7px; border-radius:50%; margin-right:6px; }
+  .history { background:var(--tint); padding:14px; height:163px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+  .history :global(.bubble) { background:var(--surface); border:1px solid var(--line); font-size:13px; line-height:1.45; padding:8px 13px; width:fit-content; max-width:94%; border-radius:12px 12px 12px 3px; overflow-wrap:anywhere; color:var(--ink-soft); }
+  .history :global(.bubble + .bubble) { margin-top:8px; }
+  .history :global(.mine) { background:var(--mint-wash); border-color:transparent; color:var(--ink); margin-left:auto; border-radius:12px 12px 3px; }
+  .history :global(.private) { background:transparent; border:1px dashed var(--line-strong); }
+  .history :global(.private)::before { content:'Only me '; color:var(--green-text); margin-right:8px; font-weight:650; font-size:11px; }
+  .compose { padding:12px; border-top:1px solid var(--line-soft); }
+  .input { padding:5px 5px 5px 12px; border:1px solid var(--line); border-radius:10px; }
+  .input:focus-within { border-color:var(--accent); }
+  input { font:inherit; font-size:14px; flex:1; min-width:0; background:none; border:none; color:var(--ink); outline:none; }
+  .send { background:var(--action); color:var(--navy); padding:8px; }
+  .send:hover { background:var(--mint); }
+  .send:disabled { opacity:.45; cursor:default; }
+  .audience { width:fit-content; margin:8px 0 0; background:var(--tint); color:var(--ink-muted); }
+  .audience button { padding:6px 10px; font-size:12px; gap:5px; }
+  .audience button[aria-pressed=true] { background:var(--surface); box-shadow:0 1px 5px #091c3220; color:var(--green-text); }
+  .status { padding:13px 30px; border-top:1px solid var(--line); background:var(--tint); font-size:13px; color:var(--ink-soft); }
+  .status code { padding:3px 7px; background:var(--mint-wash); font:600 11px var(--mono); color:var(--green-text); border-radius:5px; }
+  .status small { margin-left:auto; color:var(--ink-muted); white-space:nowrap; font-size:12px; }
+  .source:not([hidden]) { display:grid; grid-template-columns:1fr 1.65fr; gap:32px; padding:32px; }
+  .source a { display:inline-block; margin-top:18px; font-weight:600; }
+  .file { border-radius:12px; overflow:hidden; background:var(--navy); color:white; min-width:0; }
+  .file > div { justify-content:space-between; border-bottom:1px solid #ffffff24; padding:8px 15px; font:13px var(--mono); }
+  .file button { color:var(--mint); }
+  pre { margin:0; padding:18px; overflow:auto; max-height:430px; white-space:pre-wrap; overflow-wrap:anywhere; }
+  pre code { color:#d5e6f4; font:13px/1.7 var(--mono); }
+  pre :global(.token-string) { color:var(--mint); }
+  pre :global(.token-comment) { color:#abbdc8; }
+  .top :focus-visible,.file :focus-visible { outline-color:var(--mint); }
+  @media(max-width:780px) {
+    .top { flex-wrap:wrap; padding:14px; }
+    .modes { order:3; width:100%; }
+    .modes button { flex:auto; padding:10px 4px; font-size:12px; }
+    .brief,.source:not([hidden]) { padding:18px; }
+    .pair { gap:10px; padding:0 12px 16px; }
+    .status { padding:12px; flex-wrap:wrap; }
+    .status output { flex:1; }
+    .status small { width:100%; }
+    .source:not([hidden]) { grid-template-columns:1fr; }
+    input { font-size:16px; }
   }
-  .chrome {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 14px 20px;
-    background: var(--navy);
-    color: #ccdae4;
-    font-size: 14px;
-  }
-  .chrome strong {
-    color: white;
-    font-size: 16px;
-  }
-  .chrome span {
-    margin-inline: 8px;
-    color: #7595a2;
-  }
-  .chrome small {
-    margin-left: auto;
-    font-family: var(--mono);
-    color: var(--mint);
-  }
-  .chrome small::before {
-    content: '● ';
-  }
-  .body {
-    display: flex;
-    flex-wrap: wrap;
-    min-height: 360px;
-  }
-  .side {
-    background: var(--tint);
-    flex: 1 1 180px;
-    max-width: 220px;
-    border-right: 1px solid var(--line-soft);
-    padding: 20px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 14px;
-    color: var(--ink-soft);
-  }
-  .side strong { color: var(--ink); }
-  .side p { margin: 4px 0 16px; }
-  .readers {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .readers button {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    font: inherit;
-    font-weight: 500;
-    background: transparent;
-    border: 0;
-    border-radius: 8px;
-    padding: 9px;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .readers button span {
-    display: grid;
-    place-items: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: #e3ecff;
-    color: var(--navy);
-  }
-  .readers button:first-child span { background: white; font-size: 19px; }
-  .readers button:last-child span { background: #ffead0; }
-  .readers button:hover { background: var(--line-soft); }
-  .readers button[aria-pressed="true"] {
-    background: var(--mint-wash);
-    color: var(--green-text);
-    font-weight: 600;
-  }
-  .shared {
-    display: inline-block;
-    font: 500 11px var(--body);
-    padding: 3px 6px;
-    background: var(--mint-wash);
-    color: var(--green-text);
-    border-radius: 5px;
-  }
-  .toggle {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 40px;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    cursor: pointer;
-  }
-  .toggle span {
-    display: block;
-    padding: 3px;
-    width: 36px;
-    background: #81939d;
-    border-radius: 20px;
-  }
-  .toggle span::after {
-    content: '';
-    display: block;
-    border-radius: 50%;
-    background: white;
-    width: 14px;
-    height: 14px;
-  }
-  .toggle[aria-checked=true] span { background: #008976; }
-  .toggle[aria-checked=true] span::after { transform: translateX(16px); }
-  td:last-child { padding-block: 0; }
-  .stream {
-    display: grid;
-    grid-template-columns: 180px 1fr 1fr;
-    align-items: center;
-    gap: 12px;
-    background: #0c2437;
-    color: #b7c8d3;
-    padding: 20px;
-    font: 13px/1.5 var(--mono);
-  }
-  .stream strong {
-    color: var(--mint);
-    display: flex;
-    gap: 10px;
-    align-items: center;
-  }
-  .stream div {
-    border-left: 2px solid #456076;
-    padding-left: 14px;
-  }
-  .stream b { display: block; color: white; }
-  .stream .received {
-    color: var(--mint);
-    border-color: currentColor;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html:not([data-paused])) .received :global(span) {
-      display: block;
-      animation: deliver .65s var(--settle);
-    }
-    :global(html:not([data-paused])) .toggle span::after { transition: transform .18s; }
-  }
-  @keyframes deliver {
-    from { opacity: .35; transform: translateX(-6px); }
-  }
-  code, output {
-    font: 13px var(--mono);
-    color: var(--ink-muted);
-  }
-  code { margin-top: auto; overflow-wrap: anywhere; }
-  code b { color: var(--green-text); }
-  output { margin-left: auto; }
-  .main {
-    flex: 999 1 560px;
-    min-width: 0;
-    padding: 20px 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .head {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .head strong {
-    font-family: var(--display);
-    font-size: 22px;
-    font-weight: 800;
-  }
-  .rls {
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--mint-wash);
-    color: var(--green-text);
-    font-size: 12px;
-    font-weight: 600;
-  }
-  .grid {
-    overflow-x: auto;
-    border: 1px solid var(--line-soft);
-    border-radius: 10px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14px;
-    text-align: left;
-  }
-  th {
-    padding: 10px 14px;
-    font-weight: 500;
-    background: var(--tint);
-    color: var(--ink-muted);
-  }
-  td {
-    white-space: nowrap;
-    padding: 10px 14px;
-    border-top: 1px solid var(--line-soft);
-    font-family: var(--mono);
-    font-size: 13px;
-  }
-  .muted {
-    color: var(--ink-muted);
-  }
-  @media (max-width: 890px) {
-    .stream { grid-template-columns: 1fr 1fr; padding: 14px; font-size: 11px; }
-    .stream strong { grid-column: 1/-1; }
-    .stream div { padding-left: 8px; min-height: 68px; }
-    .chrome small { font-size: 10px; }
-    .side {
-      flex-basis: 100%;
-      max-width: none;
-      padding: 16px 12px;
-      border-right: 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .side p { margin-bottom: 6px; }
-    .readers { flex-direction: row; flex-wrap: wrap; }
-    .readers button { padding: 8px; gap: 6px; }
-    .main { padding: 16px 12px; }
-    .chrome { font-size: 12px; padding: 12px; }
-    .body { min-height: 0; }
-    .grid { min-height: 228px; }
-    td, th { padding: 8px 5px; font-size: 12px; white-space: normal; }
-    td:first-child, th:first-child { display: none; }
-    .head { gap: 6px; }
-    output, code { font-size: 11px; }
-  }
-  @media (max-width: 410px) {
-    .chrome span { margin-inline: 0; }
-    .readers button { padding: 8px 5px; font-size: 12px; }
-    .readers button span { display: none; }
-    .chrome { flex-wrap: wrap; }
+  @media(max-width:660px) {
+    .pair { grid-template-columns:1fr; }
+    .history { height:182px; }
+    .status { position:sticky; bottom:0; }
+    .status small { display:none; }
+    .identity { padding:9px 13px; }
+    .reset { padding:8px 3px; }
+    .audience button { min-height:34px; }
   }
 </style>

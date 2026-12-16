@@ -1,0 +1,26 @@
+---
+title: "Production"
+editUrl: "https://github.com/Baseveo/baseveo-cli/edit/main/README.md"
+prev: false
+next: false
+tableOfContents: false
+---
+
+`baseveo db push --remote` applies the pending migrations to a self-hosted server, with the same record and the same single transaction as locally. The CLI does not open the SSH tunnel: keep one open to the Postgres port that [`baseveo-infra`](https://github.com/Baseveo/baseveo-infra#migrations-over-ssh) publishes on the server's loopback.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:54329:127.0.0.1:5432 user@server
+```
+
+In another terminal, name the database in `BASEVEO_DB_URL`, with the server's `API_DB_PASSWORD`. The URL is only read from the environment, since a flag would leave the password in the process list. Percent-encode the special characters of the password. In bash, this reads it without showing it or keeping it in the history:
+
+```bash
+read -rs API_DB_PASSWORD
+export BASEVEO_DB_URL="postgres://baseveo_api:$API_DB_PASSWORD@127.0.0.1:54329/baseveo"
+baseveo db push --remote --dry-run
+baseveo db push --remote
+```
+
+The command shows the database and the pending migrations, then asks for `yes`; `--yes` skips the question, for CI. It refuses a database without the `baseveo` schema, and a connection to another machine without `sslmode=require`, `verify-ca` or `verify-full`; prefer `verify-full`, the only one that also checks the server's name.
+
+Back up the server first: the transaction undoes a migration that fails, not one that drops the wrong column. `seed.sql` is never loaded on a server.

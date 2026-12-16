@@ -1,0 +1,48 @@
+---
+import GuideNavigation from '../guides/Navigation.astro';
+import MobileMenuFooter from '@astrojs/starlight/components/MobileMenuFooter.astro';
+import { references, referenceFor } from './catalog';
+
+const reference = referenceFor(Astro.locals.starlightRoute.entry.id);
+const root = reference?.root ?? '';
+const current = '/' + Astro.locals.starlightRoute.entry.id + '/';
+const active = (href: string) => current === href ? 'page' : undefined;
+---
+{reference ? (
+  <div class="reference-nav">
+    <a class="back" href="/docs/">← Documentation</a>
+    <details class="services">
+      <summary>{reference.tool ? 'Switch reference' : 'Switch API'}</summary>
+      {Object.entries(references).filter(([service]) => reference.tool || !['js-sdk', 'cli'].includes(service)).map(([service, item]) => (
+        <a href={'/docs/reference/' + service + '/'}>{item.title}</a>
+      ))}
+    </details>
+    <a class="overview" href={root} aria-current={active(root)}>{reference.title}</a>
+    {reference.groups.map(group => (
+      <details open={group.entries.some(item => active(root + item.slug + '/')) || (current === root && group === reference.groups[0])}>
+        <summary>{group.title}</summary>
+        {group.entries.map(item => (
+          <a href={root + item.slug + '/'} aria-current={active(root + item.slug + '/')}>
+            <span data-method={item.route.split(' ')[0]}>{item.route.split(' ')[0]}</span>{item.title}
+          </a>
+        ))}
+      </details>
+    ))}
+    <details open={reference.tool || Object.keys(reference.topics).some(slug => active(root + slug + '/'))}>
+      <summary>{reference.tool ? 'Guides' : 'Concepts & setup'}</summary>
+      {Object.entries(reference.topics).map(([slug, title]) => (
+        <a href={root + slug + '/'} aria-current={active(root + slug + '/')}>{title}</a>
+      ))}
+    </details>
+    <div class="more">
+      <a href="/docs/guides/getting-started/">Getting started →</a>
+      <a href="/docs/reference/js-sdk/">JavaScript SDK →</a>
+      <a href="/docs/reference/cli/">CLI →</a>
+      <a href="/docs/self-hosting/">Self-hosting →</a>
+    </div>
+    <div class="md:sl-hidden"><MobileMenuFooter /></div>
+  </div>
+) : <><GuideNavigation /><div class="md:sl-hidden"><MobileMenuFooter /></div></>}
+<style>
+  span { font: 650 .67rem var(--mono); min-width: 6ch; }
+</style>

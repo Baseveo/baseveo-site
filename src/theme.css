@@ -1,0 +1,47 @@
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+:root {
+  --settle: cubic-bezier(.25, .6, .3, 1);
+  --paper: #fff;
+  --surface: #fff;
+  --tint: #f7fafb;
+  --navy: #061b2d;
+  --halo: #dcfcf4;
+  --grid: #abceca;
+  --accent: #008976;
+  --syntax: #1d5fbf;
+  --ink: #061b2d;
+  --ink-soft: #3d4d58;
+  --ink-muted: #5a6a74;
+  --line: #dce3df;
+  --line-soft: #e8ecea;
+  --line-strong: #c9d3ce;
+  --action: #34e7bc;
+  --mint: #59f3d0;
+  --mint-wash: #e4f8ef;
+  --green-text: #007966;
+  --display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --body: 'Inter Variable', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+:root[data-night],
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #04101e;
+  --surface: #0c2032;
+  --tint: #091a2b;
+  --ink: #f1fbff;
+  --ink-soft: #c0d0df;
+  --ink-muted: #9eb4c6;
+  --line: #264259;
+  --line-soft: #193449;
+  --line-strong: #3a566b;
+  --green-text: #59f3d0;
+  --mint-wash: #0b403f;
+  --halo: #00524f;
+  --grid: #32897f;
+  --accent: #59f3d0;
+  --syntax: #9cc4ff;
+}

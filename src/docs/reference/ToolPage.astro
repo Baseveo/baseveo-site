@@ -1,0 +1,97 @@
+---
+import { tableExamples } from './tools';
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { referenceFor, type Entry } from './catalog';
+
+interface Props {
+  service: string;
+  operation: Entry;
+  page: { syntax?: string; examples: { language: 'bash' | 'ts'; code: string }[] };
+}
+const { service, operation, page } = Astro.props;
+const links = operation.related.map(target => {
+  const path = target.includes('/') ? target : service + '/' + target;
+  const reference = referenceFor('docs/reference/' + path);
+  const title = reference?.operation?.title ?? reference?.topics[reference.slug] ?? reference?.title;
+  if (!reference || !title) throw new Error('Missing related reference: ' + path);
+  const prefix = reference.service !== service && reference.slug ? reference.title + ' · ' : '';
+  return { href: reference.root + (reference.slug ? reference.slug + '/' : ''), title: prefix + title };
+});
+const options = Array.from(page.syntax?.matchAll(/\[([^\]]+)\]/g) ?? [], match => match[1]);
+const tableSamples = operation.slug === 'tables' ? page.examples.flatMap(example => tableExamples(example.code)) : [];
+const methods = [...new Set(page.examples.flatMap(example =>
+  Array.from(example.code.replace(/\/\/.*$/gm, '').matchAll(/\.(\w+)\(/g), match => match[1])
+    .filter(method => !['log', 'error', 'get', 'replaceState', 'string', 'number', 'array', 'object', 'stringify'].includes(method))))];
+const tags = page.syntax ? options : methods;
+const headings: Record<string, string[]> = {
+  'gen-types': ['Generate a file'],
+  'getting-started': ['Install', 'Create the client'],
+  'results-and-errors': ['Inspect a suggestion', 'Handle an error'],
+  authentication: ['Account and session', 'Change the password'],
+  functions: ['Call a function', 'Filter the result'],
+  'second-factor-totp': ['Enroll and verify', 'Recovery codes'],
+};
+---
+<div class="task">
+  <article>
+    {page.syntax && <div class="syntax"><span>$</span><code>{page.syntax.split(/(\[[^\]]+\])/).map(part => part.startsWith('[') ? <span>{part}</span> : part)}</code></div>}
+    {operation.summary && <p class="lead">{operation.summary}</p>}
+    <a class="jump" href="#examples">View examples ↓</a>
+    {operation.slug === 'db-reset' && <p class="warning">This command deletes local rows, users and files.</p>}
+    <slot />
+    {tags.length > 0 && <section>
+      <h2>{page.syntax ? 'Options' : 'Methods in this example'}</h2>
+      <div class="tags">{tags.map(tag => <code>{tag}{!page.syntax && '()'}</code>)}</div>
+    </section>}
+    <section>
+      <h2>Related pages</h2>
+      {links.map(link => <a class="related" href={link.href}>{link.title}<span>→</span></a>)}
+    </section>
+  </article>
+  <aside id="examples" aria-label="Examples">
+    {tableSamples.length > 0 ? (
+      <section>
+        <h2>Examples <span>TypeScript</span></h2>
+        <Tabs>
+          {tableSamples.map(sample => <TabItem label={sample.label}><Code code={sample.statement} lang="ts" frame="none" wrap /></TabItem>)}
+        </Tabs>
+      </section>
+    ) : page.examples.map((example, index) => (
+      <section>
+        <h2>{headings[operation.slug]?.[index] ?? (operation.slug === 'db-push' ? 'Preview pending migrations' : 'Example')}
+          <span>{example.language === 'ts' ? 'TypeScript' : 'Terminal'}</span>
+        </h2>
+        <Code code={example.code} lang={example.language} frame="none" wrap />
+      </section>
+    ))}
+  </aside>
+</div>
+<style>
+  .task { display: grid; align-items: start; gap: 2rem; }
+  article, aside { min-width: 0; overflow-wrap: anywhere; }
+  .lead { font-size: 1.07rem; margin-bottom: 1rem; }
+  .syntax, .warning { background: var(--tint); border-left: 3px solid var(--accent); padding: .85rem 1rem; margin-bottom: 1.25rem; }
+  .syntax { display: flex; gap: .75rem; font: 600 .92rem/1.65 var(--mono); }
+  .syntax code span { white-space: nowrap; }
+  .syntax > span, a { color: var(--green-text); }
+  .warning { border-color: var(--sl-color-orange); background: var(--sl-color-orange-low); }
+  a { text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .jump { display: inline-block; font-weight: 600; margin-bottom: 1rem; }
+  article :global(.sl-markdown-content) { font-size: .95rem; }
+  article section, aside section + section { margin-top: 1.5rem; }
+  h2 { font-size: 1.12rem; margin-bottom: .85rem; }
+  .tags { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .tags code { background: var(--mint-wash); color: var(--green-text); padding: .28rem .55rem; border-radius: 6px; font-size: .83rem; }
+  .related { display: flex; justify-content: space-between; gap: .5rem; padding: .65rem 0; border-top: 1px solid var(--line); font-size: .93rem; }
+  aside { border: 1px solid var(--line); border-radius: 16px; background: var(--tint); padding: clamp(.85rem, 1.5vw, 1.4rem); }
+  aside :global([role=tab]) { padding-inline: .55rem; font-size: .86rem; }
+  aside :global([role=tabpanel]) { margin-top: .9rem; }
+  aside h2 { display: flex; align-items: baseline; justify-content: space-between; gap: .6rem; }
+  aside span { color: var(--green-text); font: 600 .78rem var(--mono); }
+  @media (min-width: 72rem) {
+    .task { grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr); gap: clamp(1.5rem, 3vw, 3rem); }
+    .jump { display: none; }
+    aside { position: sticky; top: calc(var(--sl-nav-height) + 1.25rem); max-height: calc(100dvh - var(--sl-nav-height) - 2.5rem); overflow: auto; }
+  }
+</style>

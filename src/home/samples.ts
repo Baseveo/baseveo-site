@@ -84,7 +84,9 @@ const { data: url } = await photos
 
 /** The detailed error sample; the code and reason come from the README of baseveo-rest. */
 export const errorSample = `// a typo in a column name
-const { error } = await baseveo.from('todos').select('titel');
+const { error } = await baseveo
+  .from('todos')
+  .select('titel');
 
 error.code               // 'invalid_query'
 error.details.reason     // 'unknown_column'

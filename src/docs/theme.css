@@ -1,0 +1,79 @@
+@import '../theme.css';
+
+:root {
+  --sl-font: var(--body);
+  --sl-font-mono: var(--mono);
+  --sl-color-bg: var(--paper);
+  --sl-color-bg-nav: var(--surface);
+  --sl-color-bg-sidebar: var(--tint);
+  --sl-color-bg-inline-code: var(--mint-wash);
+  --sl-color-text: var(--ink-soft);
+  --sl-color-white: var(--ink);
+  --sl-color-black: var(--paper);
+  --sl-color-text-accent: var(--green-text);
+  --sl-color-accent: var(--accent);
+  --sl-color-accent-high: var(--green-text);
+  --sl-color-accent-low: var(--mint-wash);
+  --sl-color-hairline: var(--line);
+  --sl-color-hairline-light: var(--line);
+  --sl-color-banner-bg: var(--mint-wash);
+  --sl-color-banner-text: var(--green-text);
+}
+
+.sl-banner {
+  padding: 0.8rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  box-shadow: none;
+}
+
+h1, h2, h3, .card .title {
+  font-family: var(--display);
+  letter-spacing: -0.025em;
+}
+
+.hero {
+  padding-block: clamp(2rem, 6vw, 5rem);
+  background: radial-gradient(ellipse at center, var(--halo), transparent 70%);
+}
+
+.hero h1 {
+  font-size: clamp(2.75rem, 7vw, 4.875rem);
+  line-height: 1.05;
+}
+
+.sl-link-button {
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.sl-link-button.primary {
+  background: var(--action);
+  border-color: transparent;
+  color: var(--navy);
+}
+
+.sl-link-button.primary:hover {
+  background: var(--mint);
+  color: var(--navy);
+}
+
+.card {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.card .icon {
+  background: var(--mint-wash);
+  color: var(--green-text);
+  border: none;
+  border-radius: 8px;
+}
+
+.sidebar-content a[aria-current="page"] {
+  background: var(--mint-wash);
+  color: var(--green-text);
+  border-radius: 8px;
+}

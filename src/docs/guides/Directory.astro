@@ -1,0 +1,46 @@
+---
+import { references } from '../reference/catalog';
+import { guides } from './catalog';
+
+const home = Astro.locals.starlightRoute.entry.id === 'docs';
+const featured = home ? [guides[0], guides[1]] : guides.slice(1);
+const groups = home ? [
+  { title: 'Build your app', pages: [
+    ['Create a JavaScript client', 'reference/js-sdk/getting-started'],
+    ['Manage a local project', 'reference/cli'],
+    ['Read and write rows', 'reference/js-sdk/tables'],
+    ['Generate TypeScript types', 'reference/cli/gen-types'],
+  ] },
+  { title: 'API reference', pages: Object.entries(references).filter(([name]) => !['cli','js-sdk'].includes(name)).map(([name, item]) => [item.title, 'reference/' + name]) },
+  { title: 'Run your server', pages: guides.slice(1).map(guide => [guide.title, guide.path]) },
+] : [
+  { title: 'Configure', pages: [['Domain and HTTPS', 'production/domain-and-https'], ['Email', 'production/email'], ['Studio access', 'production/studio-and-its-password']] },
+  { title: 'Operate', pages: [['Health probes', 'production/health-probes'], ['Migrations over SSH', 'docker-compose/migrations-over-ssh'], ['Restore a backup', 'backup/restore']] },
+];
+---
+<p>{home ? 'Start a local project, connect your app or run Baseveo on your own server.' : 'Choose a deployment path or maintain an existing installation.'}</p>
+<div class="featured">
+  {featured.map(guide => <a href={'/docs/' + guide.path + '/'}>
+    <strong>{guide.title}<span>→</span></strong>
+    {guide.summary}
+  </a>)}
+</div>
+<div class="index">
+  {groups.map(group => <section>
+    <h2>{group.title}</h2>
+    {group.pages.map(([title, path]) => <a href={(home ? '/docs/' : '/docs/self-hosting/') + path + '/'}>{title}<span>→</span></a>)}
+  </section>)}
+</div>
+<style>
+  p { font-size: 1.1rem; }
+  .featured, .index { display: grid; gap: 1.25rem; margin-block: 1.5rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+  a { text-decoration: none; color: var(--ink-soft); font-size: .94rem; }
+  .featured a { border-radius: 14px; padding: 1.4rem; border: 1px solid var(--line); background: var(--tint); }
+  .featured a:first-child { background: var(--mint-wash); }
+  .featured a:hover { border-color: var(--accent); }
+  strong, section a { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; }
+  strong, h2 { font: 680 1.35rem var(--display); color: var(--ink); margin-bottom: .65rem; }
+  span, a:hover strong, section a:hover { color: var(--green-text); }
+  section a { padding-block: .72rem; border-top: 1px solid var(--line); }
+  @media (min-width: 46rem) { .featured { grid-template-columns: repeat(2, 1fr); } }
+</style>

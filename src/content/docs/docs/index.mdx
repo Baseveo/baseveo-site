@@ -1,31 +1,7 @@
 ---
-title: Baseveo
-description: Open source backend-as-a-service on Postgres, self-hostable.
-template: splash
-hero:
-  tagline: A Postgres database with authentication, a generated REST API, realtime and file storage. Open source under Apache-2.0, and yours to host.
-  actions:
-    - text: Get started
-      link: /docs/guides/getting-started/
-      icon: right-arrow
-    - text: Self-host
-      link: /docs/self-hosting/docker-compose/
-      variant: minimal
+title: Documentation
+description: Guides and API reference for Baseveo, a Postgres backend.
+tableOfContents: false
+prev: false
+next: false
 ---
-
-import { Card, CardGrid } from '@astrojs/starlight/components';
-
-<CardGrid>
-  <Card title="Postgres is the source of truth" icon="seti:db">
-    Permissions are row level security policies. No service reimplements access control.
-  </Card>
-  <Card title="Auth" icon="approve-check">
-    Email and password, magic links, Google, GitHub, Apple and Microsoft, TOTP second factor.
-  </Card>
-  <Card title="REST and realtime" icon="random">
-    An API generated from your schema, and row changes, broadcast and presence over WebSocket.
-  </Card>
-  <Card title="Storage" icon="document">
-    Files with access decided by Postgres policies, signed URLs and public buckets.
-  </Card>
-</CardGrid>

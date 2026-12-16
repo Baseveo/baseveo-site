@@ -1,0 +1,28 @@
+---
+import { guideFor } from '../guides/catalog';
+import PageTitle from '@astrojs/starlight/components/PageTitle.astro';
+import { referenceFor } from './catalog';
+
+const { id } = Astro.locals.starlightRoute.entry;
+const reference = referenceFor(id);
+const guide = guideFor(id);
+---
+
+  <div class="reference-title">
+    {id !== 'docs' && <div class="trail">
+      <a href="/docs/">Docs</a><span>/</span>
+      {reference ? (!reference.slug ? (reference.tool ? 'Developer tools' : 'API reference') : <><a href={reference.root}>{reference.title}</a><span>/</span>{reference.group?.title ?? (reference.tool ? 'Guides' : 'Concepts & setup')}</>) : <>
+        {id.startsWith('docs/self-hosting/') && <><a href="/docs/self-hosting/">Self-hosting</a><span>/</span></>}
+        {guide && id !== 'docs/' + guide.path ? <a href={'/docs/' + guide.path + '/'}>{guide.title}</a> : 'Guides'}
+      </>}
+    </div>}
+    <PageTitle />
+  </div>
+
+<style>
+  .trail { display: flex; gap: .65rem; flex-wrap: wrap; font-size: .83rem; color: var(--ink-muted); }
+  .trail a { color: var(--green-text); text-decoration: none; }
+  .trail a:hover { text-decoration: underline; }
+  .trail span { color: var(--line-strong); }
+  .reference-title :global(h1) { font-size: clamp(2.2rem, 3.5vw, 3.2rem); font-weight: 720; line-height: 1.08; margin-top: .8rem; }
+</style>

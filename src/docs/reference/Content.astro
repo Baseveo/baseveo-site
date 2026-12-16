@@ -1,0 +1,28 @@
+---
+import Guide from '../guides/Guide.astro';
+import Directory from '../guides/Directory.astro';
+import { guideFor } from '../guides/catalog';
+import MarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+import ToolPage from './ToolPage.astro';
+import Overview from './Overview.astro';
+import Endpoint from './Endpoint.astro';
+import { referenceFor } from './catalog';
+import './reference.css';
+
+const { entry } = Astro.locals.starlightRoute;
+const reference = referenceFor(entry.id);
+const toolPage = entry.data.toolPage;
+const request = entry.data.authOperation ?? entry.data.apiOperation;
+if (Boolean(reference?.operation) !== Boolean(request ?? toolPage)) throw new Error('Unmapped operation: ' + entry.id);
+---
+{entry.id === 'docs' || entry.id === 'docs/self-hosting' ? <Directory /> : guideFor(entry.id) ? (
+  <Guide><MarkdownContent><slot /></MarkdownContent></Guide>
+) : reference && !reference.slug ? <Overview reference={reference} /> : reference?.operation && toolPage ? (
+  <ToolPage operation={reference.operation} service={reference.service} page={toolPage}>
+    <MarkdownContent><slot /></MarkdownContent>
+  </ToolPage>
+) : reference?.operation && request ? (
+  <Endpoint reference={reference} operation={reference.operation} service={reference.service} request={request}>
+    <MarkdownContent><slot /></MarkdownContent>
+  </Endpoint>
+) : <MarkdownContent><slot /></MarkdownContent>}

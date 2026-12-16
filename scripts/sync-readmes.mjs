@@ -7,6 +7,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { guides } from '../src/docs/guides/catalog.ts';
+import { guidePages, withStartup } from '../src/docs/guides/generate.ts';
+import { references } from '../src/docs/reference/catalog.ts';
+import { toolPages } from '../src/docs/reference/generate-tools.ts';
+import { servicePages } from '../src/docs/reference/generate.ts';
+import { authPages } from '../src/docs/auth/generate.ts';
 import { repositoriesOpen } from '../src/home/launch.ts';
 
 const args = process.argv.slice(2);
@@ -34,8 +40,10 @@ function absoluteLinks(markdown, repo) {
 // checkouts may fetch public READMEs only after the repositories open.
 const resolved = [];
 for (const page of pages) {
+  const service = page.repo === 'baseveo-js' ? 'js-sdk' : page.repo.slice('baseveo-'.length);
+  const reference = references[service];
   const readme = join(source, page.repo, 'README.md');
-  const repoURL = `https://github.com/Baseveo/${page.repo}`;
+
   const out = join('src/content/docs', page.out);
   let content;
   if (existsSync(readme)) {
@@ -48,6 +56,21 @@ for (const page of pages) {
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
     content = await response.text();
   } else if (existsSync(out)) {
+    if (reference) {
+      const slugs = [...reference.groups.flatMap(group => group.entries.map(item => item.slug)), ...Object.keys(reference.topics)];
+      for (const slug of slugs) {
+        const file = join(out, '..', service, slug + '.md');
+        if (!existsSync(file)) throw new Error('Missing committed reference page: ' + file);
+      }
+    }
+    if (service === 'infra') {
+      const steps = readFileSync(out, 'utf8').match(/^guideSteps: (.+)$/m);
+      if (!steps) throw new Error('Missing Docker Compose guide index');
+      for (const { slug } of JSON.parse(steps[1])) {
+        const file = join(out, '..', 'docker-compose', slug + '.md');
+        if (!existsSync(file)) throw new Error('Missing committed guide page: ' + file);
+      }
+    }
     console.warn(`${readme} not found: keeping the committed ${out}`);
     continue;
   } else {
@@ -55,20 +78,28 @@ for (const page of pages) {
   }
   const body = absoluteLinks(content.replace(/^# .*\n+/, ''), page.repo);
   if (!body.trim()) throw new Error(`Empty reference source: ${readme}`);
-  resolved.push({ page, repoURL, body, out });
+  const generated = service === 'cli' || service === 'js-sdk' ? toolPages(service, body)
+    : service === 'auth' ? authPages(body)
+    : service === 'infra' ? guidePages('self-hosting/docker-compose', body)
+    : servicePages(service, body);
+  resolved.push({ out, generated });
 }
 
-for (const { page, repoURL, body, out } of resolved) {
-  const front = [
-    '---',
-    `title: ${JSON.stringify(page.title)}`,
-    `description: ${JSON.stringify(page.description)}`,
-    `editUrl: ${JSON.stringify(`${repoURL}/edit/main/README.md`)}`,
-    '---',
-    '',
-    `:::note\nGenerated from the README of [${page.repo}](${repoURL}), which is the reference.\n:::`,
-    '',
-  ].join('\n');
-  mkdirSync(join(out, '..'), { recursive: true });
-  writeFileSync(out, front + '\n' + body);
+const cliIndex = 'src/content/docs/docs/reference/cli.md';
+const cli = resolved.find(page => page.out === cliIndex)?.generated.get('starting-a-project')
+  ?? readFileSync(join(cliIndex, '..', 'cli/starting-a-project.md'), 'utf8');
+for (const guide of guides) {
+  const name = guide.path.split('/')[1];
+  if (name === 'docker-compose') continue;
+  const source = readFileSync(join('src/docs/guides', name, 'README.md'), 'utf8');
+  const body = name === 'getting-started' ? withStartup(source, cli) : source;
+  resolved.push({ out: 'src/content/docs/docs/' + guide.path + '.md', generated: guidePages(guide.path, body) });
+}
+
+for (const { out, generated } of resolved) {
+  const directory = out.slice(0, -3);
+  mkdirSync(directory, { recursive: true });
+  for (const [slug, content] of generated) {
+    writeFileSync(slug ? join(directory, slug + '.md') : out, content);
+  }
 }

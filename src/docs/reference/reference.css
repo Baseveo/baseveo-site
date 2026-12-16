@@ -1,0 +1,35 @@
+html:has(.reference-title) {
+  --sl-sidebar-width: 18rem;
+}
+html:has(.reference-title):not([data-has-toc]) {
+  --sl-content-width: 76rem;
+}
+main:has(.reference-title) .content-panel + .content-panel {
+  border-top: none;
+  padding-top: 0;
+}
+.reference-nav [data-method], .directory [data-method], .endpoint [data-method] {
+  color: var(--green-text);
+}
+:is(.reference-nav, .directory, .endpoint) [data-method="GET"] { color: var(--syntax); }
+:is(.reference-nav, .directory, .endpoint) [data-method="PUT"] { color: light-dark(#884a08, #ffc57a); }
+:is(.reference-nav, .directory, .endpoint) [data-method="DELETE"] { color: light-dark(#ac3141, #ff9aab); }
+
+:is(.reference-nav, .directory, .endpoint) [data-method="PATCH"] { color: light-dark(#8141ab, #d6a1ff); }
+:is(.reference-nav, .directory, .endpoint) [data-method="WS"] { color: light-dark(#116481, #8bdafa); }
+main:has(.reference-title) .sl-markdown-content :is(td, th, code) { overflow-wrap: anywhere; }
+:is(.reference-nav, .directory) [data-method="TS"] { color: var(--syntax); min-width: 2.5ch; }
+:is(.reference-nav, .directory) [data-method="$"] { min-width: 1.3ch; font-size: .9rem; }
+
+.reference-nav { font-size: .88rem; }
+.reference-nav a, .reference-nav summary { display: flex; align-items: baseline; gap: .55rem; padding: .5rem .65rem; border-radius: 8px; line-height: 1.45; color: var(--ink-soft); text-decoration: none; }
+.reference-nav summary { cursor: pointer; justify-content: space-between; color: var(--ink); font-weight: 600; padding-block: .72rem; }
+.reference-nav summary::after { content: '›'; font-size: 1.1rem; line-height: 1; }
+.reference-nav details[open] summary::after { transform: rotate(90deg); }
+.reference-nav summary::-webkit-details-marker { display: none; }
+.reference-nav a:hover, .reference-nav summary:hover { background: var(--line-soft); }
+.reference-nav a[aria-current] { background: var(--mint-wash); color: var(--green-text); font-weight: 600; }
+.reference-nav .overview { font: 700 1.25rem var(--display); margin-block: .4rem; }
+.reference-nav .back, .reference-nav .more a { font-size: .84rem; color: var(--ink-muted); }
+.reference-nav .services { border-bottom: 1px solid var(--line); }
+.reference-nav .more { margin-top: 1rem; border-top: 1px solid var(--line); padding-block: .8rem; }

@@ -4,8 +4,28 @@ The public website of [Baseveo](https://github.com/Baseveo), at `baseveo.com`: a
 
 - `src/home/`: the home page. `launch.ts` holds `repositoriesOpen`, `documentationOnline` and `publicRepositories`: the home page links to the documentation while it is online, and speaks of the open source release as coming until the repositories open.
 - `src/docs/`: what the documentation adds to Starlight. Every link to a Baseveo repository that is not in `publicRepositories`, and to the organization page while that list is empty, loses its target and is shown as disabled text; the "Edit page" link and the GitHub icon follow the same rule.
-- `src/content/docs/docs/`: the guides written here (getting started, self-hosting, upgrading), served under `/docs`.
+- `src/content/docs/docs/` contains the documentation indexes and generated chapters served under `/docs`.
 - Reference pages come from the README of each repository, which stays the reference next to its code: `scripts/sync-readmes.mjs` turns them into pages. While the repositories are private, CI cannot read them, so the generated pages are committed: regenerate them with `pnpm sync .. --strict`, every repository checked out next to this one on `main`, and commit the result.
+
+### Guides
+
+Edit the README in each folder of `src/docs/guides/` for the local tutorial, production installation, recovery and upgrades. The tutorial takes its startup commands from the CLI README. Docker Compose chapters come from the Infra README. Run `pnpm sync .. --strict` to regenerate the committed indexes and child pages. Without sibling checkouts, `pnpm sync` reuses the saved CLI and Infra content.
+
+Each level-two heading becomes a chapter. Keep command sequences with their prerequisites. Update example labels in `src/docs/guides/generate.ts` when changing the number or order of examples in a side panel. Check incoming links and old bookmarks before renaming a heading.
+
+### API references
+
+`pnpm sync .. --strict` splits each service README into an index, operation pages and supporting topics. Auth uses `src/docs/auth/generate.ts`. REST, Storage, Meta, Realtime and Gateway use `src/docs/reference/generate.ts`. The generators read method tables, protocol frames and named sections. They reject missing or unmapped operations in the parsed contracts. Keep each generated index and its subdirectory together.
+
+The corresponding `catalog.ts` files define navigation, labels, parameter hints, related errors and illustrative values. Review these against the service README when its contract changes. The shared components in `src/docs/reference/` render HTTP requests and WebSocket messages.
+
+At build time, the site takes JavaScript calls from the synced SDK README. The HTTP and cURL examples and illustrative JSON excerpts run entirely at build time. They never call a service.
+
+### Developer tool references
+
+The same sync command generates the JavaScript SDK and CLI indexes and their child pages. `src/docs/reference/tools.ts` defines reading order and related pages. `generate-tools.ts` splits the SDK tasks and examples, reads the CLI command table and keeps multi-step guides together. Review the split points when restructuring the SDK README. Unrecognized tasks and commands stop synchronization. Release instructions, planned features and contributor workflows stay in their repositories.
+
+API pages read their JavaScript snippets from these generated SDK tasks. Keep the two indexes, both page directories and the service references in sync.
 
 ## Running it
 

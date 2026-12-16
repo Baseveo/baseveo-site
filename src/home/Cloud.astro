@@ -1,23 +1,23 @@
 ---
 import { france } from './france';
 import symbol from '../assets/symbol.svg';
-import { links, repositoriesOpen } from './launch';
+import { documentationOnline, links, repositoriesOpen } from './launch';
 ---
 
-<div class="hosting">
+<div class="hosting" id="self-host">
   <div class="cloud">
     <div class="pitch">
-      <span class="label">Baseveo Cloud · Coming soon</span>
-      <h2>Built in France.<br /><span>Hosted in France.</span></h2>
-      <p>Focus on your app. Our team in France will run your Postgres database and every Baseveo service for you.</p>
+      <span class="label">Self-hosting</span>
+      <h2>Run Baseveo<br /><span>on your terms.</span></h2>
+      <p>{repositoriesOpen ? 'Run' : 'At release, run'} the entire backend on your own Linux server with Docker Compose.</p>
       <ul>
-        <li>One isolated stack per project</li>
-        <li>Installation and upgrades handled for you</li>
-        <li>The same SDK, CLI and access policies as on your machine</li>
+        <li>One stack with Postgres, Studio and all services</li>
+        <li>HTTPS for the API and Studio with Caddy</li>
+        <li>Backup and restore for your database and files</li>
       </ul>
-      <a href="#studio">Try the interactive demo <span aria-hidden="true">→</span></a>
+      <a href={documentationOnline ? links.selfHosting : '#local'}>{documentationOnline ? 'Self-hosting guide' : 'Explore the CLI'} <span aria-hidden="true">→</span></a>
     </div>
-    <svg viewBox="0 0 480 384" role="img" aria-label="Your app connects to Postgres through Baseveo Cloud in France">
+    <svg viewBox="0 0 480 384" role="img" aria-label="Baseveo is built in France">
       <defs>
         <linearGradient id="cloud-glass" x1=".2" y1="0" x2=".65" y2="1">
           <stop stop-color="#b2fff2"/>
@@ -55,7 +55,7 @@ import { links, repositoriesOpen } from './launch';
           <path class="shine" d="M80 0h44L40 220H0Z" fill="white" opacity=".18"/>
         </g>
         <image href={symbol.src} x="216" y="77" width="50" height="56"/>
-        <text x="240" y="238">Baseveo Cloud</text>
+        <text x="240" y="238">Baseveo</text>
       </g>
       <g class="endpoint" transform="translate(90 260)">
         <use href="#device"/>
@@ -72,12 +72,12 @@ import { links, repositoriesOpen } from './launch';
       </g>
     </svg>
   </div>
-  <div class="self" id="self-host">
+  <div class="self">
     <div>
-      <h3>Prefer to self-host?</h3>
-      <p>{repositoriesOpen ? 'Run' : 'At release, you’ll be able to run'} every service on your own server with Docker Compose. All features are included under Apache-2.0.</p>
+      <h3>Baseveo Cloud <small>Coming soon</small></h3>
+      <p>Our team will run your stack in France and handle installation and upgrades.</p>
     </div>
-    <a href={repositoriesOpen ? links.selfHosting : '#local'}>{repositoriesOpen ? 'Self-hosting guide' : 'Explore the CLI'} <span aria-hidden="true">→</span></a>
+    <a href="#questions">Hosting FAQ <span aria-hidden="true">→</span></a>
   </div>
 </div>
 
@@ -123,6 +123,7 @@ import { links, repositoriesOpen } from './launch';
     background: var(--surface);
   }
   h3 { margin: 0 0 6px; font: 650 24px var(--display); }
+  small { font: 550 12px var(--mono); color:var(--green-text); background:var(--mint-wash); border-radius:20px; padding:5px 10px; vertical-align:middle; white-space:nowrap; }
   .self p { max-width: 650px; color: var(--ink-soft); }
   @media (prefers-reduced-motion: no-preference) {
     svg:global(.entered) .route {

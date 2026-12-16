@@ -1,0 +1,107 @@
+---
+import { getEntry } from 'astro:content';
+import { Code } from '@astrojs/starlight/components';
+import { guideFor } from './catalog';
+
+const { entry } = Astro.locals.starlightRoute;
+const guide = guideFor(entry.id);
+if (!guide) throw new Error('Missing guide: ' + entry.id);
+const root = '/docs/' + guide.path + '/';
+const steps = (await getEntry('docs', 'docs/' + guide.path))?.data.guideSteps;
+if (!steps) throw new Error('Missing guide steps: ' + root);
+const index = steps.findIndex(step => entry.id === 'docs/' + guide.path + '/' + step.slug);
+const overview = !!entry.data.guideSteps;
+if (!overview && index < 0) throw new Error('Unmapped chapter: ' + entry.id);
+const examples = entry.data.guideExamples;
+const previous = steps[index - 1];
+const next = steps[index + 1];
+const href = (slug: string) => root + slug + '/';
+const related: Record<string, [string, string]> = {
+  'guides/getting-started': ['JavaScript SDK', '/docs/reference/js-sdk/'],
+  'self-hosting/production': ['Backup and restore', '/docs/self-hosting/backup/'],
+  'self-hosting/docker-compose': ['Production install', '/docs/self-hosting/production/'],
+  'self-hosting/backup': ['Upgrading', '/docs/self-hosting/upgrading/'],
+  'self-hosting/upgrading': ['Self-hosting', '/docs/self-hosting/'],
+};
+const [label, url] = related[guide.path];
+---
+<div class:list={['guide', { samples: examples }]}>
+  <article>
+    {!overview && <div class="progress">
+      <span>Step {index + 1} of {steps.length}</span>
+      <progress value={index + 1} max={steps.length} aria-label="Guide progress" />
+    </div>}
+    {examples && <a class="jump" href="#examples">View examples ↓</a>}
+    <slot />
+    {overview && <a class="start" href={href(steps[0].slug)}>Start here · {steps[0].title} <span>→</span></a>}
+  </article>
+  {examples ? <aside id="examples" aria-label="Examples">
+    {examples.map(example => <section>
+      <h2>{example.title} <small>{example.language === 'ts' ? 'TypeScript' : example.language === 'bash' ? 'Terminal' : example.language.toUpperCase()}</small></h2>
+      <Code code={example.code} lang={example.language} frame="none" wrap />
+    </section>)}
+  </aside> : <aside class="outline">
+    <h2>In this guide</h2>
+    <nav aria-label="Guide chapters">
+      {steps.map((step, position) => <a id={overview ? step.slug : undefined} href={href(step.slug)} aria-current={position === index ? 'step' : undefined}>
+        <small>{String(position + 1).padStart(2, '0')}</small>{step.title}
+        {overview && step.anchors.map(anchor => <span id={anchor} data-chapter={step.slug}></span>)}
+      </a>)}
+    </nav>
+  </aside>}
+  {!overview && <nav class="pager" aria-label="Continue reading">
+    <a href={previous ? href(previous.slug) : root}><small>← Previous</small>{previous?.title ?? guide.title}</a>
+    <a href={next ? href(next.slug) : url}><small>{next ? 'Next' : 'Explore'} →</small>{next?.title ?? label}</a>
+  </nav>}
+</div>
+<script>
+  function followChapter() {
+    const anchor = location.hash.slice(1);
+    if (!anchor) return;
+    const target = document.getElementById(anchor);
+    if (!target || !target.closest('.outline')) return;
+    if (target instanceof HTMLAnchorElement) location.replace(target.href);
+    else if (target.dataset.chapter) location.replace('./' + target.dataset.chapter + '/#' + anchor);
+  }
+  followChapter();
+  window.addEventListener('hashchange', followChapter);
+</script>
+<style>
+  .guide { display: grid; align-items: start; gap: 1.5rem; }
+  article, aside { min-width: 0; overflow-wrap: anywhere; }
+  article :global(.sl-markdown-content) { font-size: .99rem; }
+  article :global(.sl-markdown-content h3) { font-size: 1.28rem; margin-top: 2rem; }
+  article :global(.sl-markdown-content table) { font-size: .89rem; }
+  article :global(.sl-markdown-content td) { min-width: 7rem; }
+  a { text-decoration: none; color: var(--green-text); }
+  .progress, h2, .start { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .progress { font-size: .84rem; font-weight: 600; color: var(--green-text); margin-bottom: 1.25rem; }
+  progress { flex: 1; height: .4rem; border: 0; background: var(--line); border-radius: 1rem; overflow: hidden; accent-color: var(--accent); }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--accent); }
+  .start { margin-top: 1.6rem; padding: 1rem; border-radius: 10px; background: var(--mint-wash); font-weight: 600; }
+  .jump { display: inline-block; font-weight: 600; margin-bottom: 1rem; }
+  aside { background: var(--tint); padding: clamp(1rem, 1.5vw, 1.4rem); border: 1px solid var(--line); border-radius: 16px; }
+  h2 { font-size: 1.13rem; margin-bottom: .85rem; }
+  small { font: 600 .78rem var(--mono); color: var(--green-text); }
+  section + section { margin-top: 1.6rem; }
+  .outline a { display: flex; gap: .75rem; align-items: baseline; color: var(--ink-soft); padding: .56rem; border-radius: 7px; font-size: .91rem; }
+  .outline a[aria-current], .outline a:hover { background: var(--mint-wash); color: var(--green-text); }
+  .pager { display: flex; justify-content: space-between; gap: .75rem; }
+  .pager a { flex: 1; padding: .85rem; border: 1px solid var(--line); border-radius: 10px; font-weight: 550; font-size: .92rem; color: var(--ink); }
+  .pager a:last-child { text-align: right; }
+  .pager small { display: block; margin-bottom: .35rem; }
+  .start:hover, .pager a:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+
+  @media (max-width: 71.99rem) {
+    .guide:has(.progress) .outline { display: none; }
+  }
+  @media (min-width: 72rem) {
+    .guide { grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 1fr); column-gap: clamp(1.6rem, 3vw, 3rem); }
+    .samples { grid-template-columns: minmax(0, 1fr) minmax(0, 1.16fr); }
+    .jump { display: none; }
+    aside { grid-area: 1 / 2 / 3; position: sticky; top: calc(var(--sl-nav-height) + 1rem); max-height: calc(100dvh - var(--sl-nav-height) - 2.5rem); overflow: auto; }
+    .pager { grid-column: 1; }
+    .guide:has(.progress) { grid-template-rows: auto 1fr; }
+  }
+</style>

@@ -1,0 +1,26 @@
+---
+import { referenceFor } from './catalog';
+import SiteTitle from '@astrojs/starlight/components/SiteTitle.astro';
+import { links } from '../../home/launch';
+
+const { entry } = Astro.locals.starlightRoute;
+const reference = referenceFor(entry.id);
+---
+<SiteTitle />
+
+  <nav aria-label="Documentation sections">
+    <a href={links.gettingStarted} aria-current={entry.id.startsWith('docs/guides/') ? 'page' : undefined}>Guides</a>
+    {!reference || reference.tool ? <a href="/docs/reference/auth/">API reference</a> : <a href={reference.root} aria-current="true">{reference.title}</a>}
+    <a href={links.sdk} aria-current={reference?.service === "js-sdk" ? "page" : undefined}>SDK</a>
+    <a href={links.cli} aria-current={reference?.service === "cli" ? "page" : undefined}>CLI</a>
+    <a href="/docs/self-hosting/" aria-current={entry.id.startsWith('docs/self-hosting') ? 'page' : undefined}>Self-hosting</a>
+  </nav>
+<style>
+  nav { display: none; }
+  @media (min-width: 72rem) {
+    nav { display: flex; align-items: center; gap: 1.4rem; margin-inline: clamp(2rem, 4vw, 5rem) 2rem; }
+    a { color: var(--ink-soft); text-decoration: none; font-weight: 500; font-size: .92rem; white-space: nowrap; }
+    a:hover, a[aria-current] { color: var(--green-text); }
+    a[aria-current] { font-weight: 650; }
+  }
+</style>

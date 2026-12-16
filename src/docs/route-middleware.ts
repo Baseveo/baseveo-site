@@ -1,6 +1,7 @@
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 
-import { publicRepositories } from '../home/launch.ts';
+import { documentationBanner } from './preview.ts';
+import { publicRepositories, repositoriesOpen } from '../home/launch.ts';
 import { isPrivateRepositoryLink } from './repository-links.ts';
 
 /**
@@ -9,6 +10,7 @@ import { isPrivateRepositoryLink } from './repository-links.ts';
  */
 export const onRequest = defineRouteMiddleware((context) => {
   const route = context.locals.starlightRoute;
+  route.entry.data.banner ??= documentationBanner(repositoriesOpen);
   if (route.editUrl && isPrivateRepositoryLink(route.editUrl.href, publicRepositories)) {
     route.editUrl = undefined;
   }

@@ -1,0 +1,45 @@
+---
+import { getEntry } from 'astro:content';
+import { guides, guideFor } from './catalog';
+import { references } from '../reference/catalog';
+
+const { entry } = Astro.locals.starlightRoute;
+const active = guideFor(entry.id);
+const indexes = await Promise.all(guides.map(async guide => {
+  const id = 'docs/' + guide.path;
+  const steps = (await getEntry('docs', id))?.data.guideSteps;
+  if (!steps) throw new Error('Missing guide index: ' + id);
+  return { guide, steps, id };
+}));
+const current = (id: string) => entry.id === id ? 'page' : undefined;
+---
+<nav class="reference-nav" aria-label="Documentation">
+  <a class="overview" href="/docs/" aria-current={current('docs')}>Documentation</a>
+  {indexes.map(({ guide, steps, id }, index) => (
+    <>
+      {index === 1 && <a class="overview" href="/docs/self-hosting/" aria-current={current('docs/self-hosting')}>Self-hosting</a>}
+      <details open={active === guide || (entry.id === 'docs' && index === 0)}>
+        <summary>{guide.title}</summary>
+        <a href={'/' + id + '/'} aria-current={current(id)}>Overview</a>
+        {steps.map((step, position) => (
+          <a href={'/' + id + '/' + step.slug + '/'} aria-current={current(id + '/' + step.slug)}>
+            <span>{String(position + 1).padStart(2, '0')}</span>{step.title}
+          </a>
+        ))}
+      </details>
+    </>
+  ))}
+  <div class="more">
+    <details open={entry.id === 'docs'}>
+      <summary>API reference</summary>
+      {Object.entries(references).filter(([name]) => !['js-sdk', 'cli'].includes(name)).map(([name, reference]) =>
+        <a href={'/docs/reference/' + name + '/'}>{reference.title}</a>)}
+    </details>
+    <a href="/docs/reference/js-sdk/">JavaScript SDK →</a>
+    <a href="/docs/reference/cli/">CLI →</a>
+  </div>
+</nav>
+<style>
+  nav span { font: 600 .72rem var(--mono); color: var(--green-text); }
+  nav details + .overview { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: .9rem; }
+</style>

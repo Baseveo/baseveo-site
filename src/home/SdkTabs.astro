@@ -2,7 +2,9 @@
 // The "one SDK" tabs. Every panel is rendered at build time; a small script switches them.
 // Without JavaScript, the first panel shows and the buttons do nothing.
 import { highlight } from './highlight';
+import { documentationOnline, links } from './launch';
 import { sdkSamples } from './samples';
+const topics = { data: 'tables', auth: 'authentication', realtime: 'realtime', storage: 'files' };
 ---
 
 <div class="sdk" data-sdk-tabs>
@@ -41,8 +43,10 @@ import { sdkSamples } from './samples';
               ))}
             </ul>
           )}
+          {documentationOnline && <a href={links.sdk + topics[sample.id] + '/'}>View SDK examples →</a>}
         </div>
         <div class="code">
+          <div class="filename"><span>TypeScript</span> app.ts</div>
           <pre set:html={highlight(sample.code)} />
         </div>
       </div>
@@ -84,6 +88,9 @@ import { sdkSamples } from './samples';
 </script>
 
 <style>
+  .explain a { font-weight:600; width:fit-content; }
+  .filename { display:flex; justify-content:space-between; color:#b0c9d4; font:13px var(--mono); border-bottom:1px solid #28465a; padding-bottom:14px; margin-bottom:18px; }
+  .filename span { color:var(--mint); }
   .sdk {
     display: flex;
     flex-direction: column;
@@ -113,8 +120,8 @@ import { sdkSamples } from './samples';
   }
   .panel {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
-    gap: 32px;
+    grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap:7%;
+
     align-items: start;
   }
   .panel[hidden] {
@@ -176,5 +183,13 @@ import { sdkSamples } from './samples';
   }
   .code pre :global(.token-keyword) {
     color: #9cc4ff;
+  }
+  @media (max-width: 860px) { .panel { grid-template-columns: 1fr; gap:24px; } }
+  @media (max-width: 560px) {
+    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
+    .tabs button { padding-inline: 8px; }
+    .sdk, .panel { gap: 20px; }
+    .code { padding: 16px; min-height: 0; }
+    .code pre { font-size: 13px; }
   }
 </style>

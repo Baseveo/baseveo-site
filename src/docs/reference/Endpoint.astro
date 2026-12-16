@@ -1,0 +1,187 @@
+---
+import { getEntry } from 'astro:content';
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { z } from 'astro/zod';
+import { groups as authGroups } from '../auth/catalog';
+import * as auth from '../auth/examples';
+import { sdk as sdkReference } from './tools';
+import { type Entry, type Reference } from './catalog';
+import { accessFor, httpExamples, parameters, sdkStatement, type Request } from './examples';
+
+interface Props {
+  operation: Entry;
+  reference: Reference;
+  service: string;
+  request: auth.RequestDetails | Request;
+}
+
+const { request, operation, service, reference } = Astro.props;
+const authEntry = authGroups.flatMap(group => group.entries).find(item => item.slug === operation.slug);
+const sdkSection = service === 'auth' ? 'Authentication' : service === 'storage' ? 'Files'
+  : service === 'realtime' ? 'Realtime' : request.path.includes('/rpc/') ? 'Functions' : 'Tables';
+const selector = service === 'auth' ? authEntry?.sample : operation.sample;
+const sdkPage = selector ? await findSdkPage(selector) : undefined;
+
+async function findSdkPage(sample: string) {
+  const call = service === 'auth' ? (sample.startsWith('admin.') ? '' : 'baseveo.auth.') + sample + '(' : sample;
+  // Prefer the main task over incidental uses of a method in later examples.
+  for (const lesson of sdkReference.groups.flatMap(group => group.entries)) {
+    if (service === 'rest' && lesson.slug !== sdkSection.toLowerCase()) continue;
+    const entry = await getEntry('docs', 'docs/reference/js-sdk/' + lesson.slug);
+    if (entry?.data.toolPage?.examples.some(example => example.code.includes(call))) return entry;
+  }
+  throw new Error('Missing SDK task for ' + sample);
+}
+const sdkSource = '\n## ' + sdkSection + '\n' + (sdkPage?.data.toolPage?.examples ?? [])
+  .map(example => '```' + example.language + '\n' + example.code + '\n```').join('\n');
+const [path, query] = request.path.split('?');
+const websocket = request.method === 'WS';
+const callback = operation.route.endsWith('/callback');
+const hasRateLimit = request.response.includes('; 429 ');
+
+function presentation() {
+  if ('input' in request) {
+    if (!authEntry) throw new Error('Unknown Auth operation: ' + operation.slug);
+    const access = auth.accessFor(request);
+    const errors = new Set(authEntry.errors);
+    if (access === 'Signed-in user') errors.add('invalid_token');
+    if (access === 'Server only') errors.add('forbidden');
+    if (authEntry.topic === 'second-factor') errors.add('mfa_disabled');
+    return {
+      access, errors, fields: auth.parameters(request, authEntry), summary: authEntry.summary,
+      ...auth.requestExamples(request, authEntry), sdk: authEntry.sample && auth.sdkExample(sdkSource, authEntry.sample),
+      example: auth.responseExample(request), frame: undefined,
+      related: [...new Set([authEntry.topic, 'sessions'])],
+    };
+  }
+  const message = request.message && z.record(z.string(), z.unknown()).parse(JSON.parse(request.message));
+  const preview = request.event ? JSON.parse(request.event) as unknown : operation.preview;
+  return {
+    access: accessFor(service, request, operation), errors: new Set(operation.errors),
+    fields: parameters(request, operation, message || undefined), summary: operation.summary,
+    ...httpExamples(service, request, operation), sdk: operation.sample && sdkStatement(sdkSource, sdkSection, operation.sample),
+    example: preview && typeof preview === 'object' ? {
+      status: request.response.match(/^\d{3}/)?.[0], json: JSON.stringify(preview, null, 2),
+    } : undefined,
+    frame: message ? JSON.stringify(message, null, 2) : undefined, related: operation.related,
+  };
+}
+const { access, fields, errors, summary, curl, http, sdk, example, frame, related } = presentation();
+const labels = new Map(Object.entries(reference.topics));
+for (const item of reference.groups.flatMap(group => group.entries)) labels.set(item.slug, item.title);
+const reasonCodes = new Set(['invalid_request', 'mfa_verification_failed', 'rate_limited', 'invalid_grant', 'invalid_link', 'weak_password', 'invalid_token', 'not_found']);
+---
+<div class="endpoint">
+  <div class="details">
+    <div class="route"><strong data-method={request.method}>{request.method}</strong><code>{path}{query?.startsWith('grant_type=') && '?' + query}</code></div>
+    {summary && <p class="summary">{summary}</p>}
+    <a class="jump" href="#examples">{callback ? 'View redirect flow' : 'View examples'} ↓</a>
+    <div class="access">
+      <strong>{access}</strong>
+      {access === 'WebSocket' && <p>Send <code>{operation.route.split(' ')[1]}</code> on an open connection. Use only the anon key in a browser URL. <a href="../protocol/">Connection details →</a></p>}
+      {access === 'Server only' && <p>Send the <code>service_role</code> key in the <code>apikey</code> header. Never expose it in a browser.{service === 'meta' && ' Omit the user token.'}</p>}
+      {access === 'Signed-in user' && <p>Send <code>apikey</code> and <code>Authorization: Bearer &lt;access_token&gt;</code>.</p>}
+      {access === 'API key' && <p>Send the <code>anon</code> key in the <code>apikey</code> header.{service !== 'auth' && ' Include a bearer token for a signed-in user, or omit Authorization for anonymous access.'}</p>}
+    </div>
+    {operation.slug === 'authorize' && <nav aria-label="Provider setup" class="related">
+      {['Google', 'GitHub', 'Microsoft', 'Apple'].map(name => <a href={'../oauth/#' + name.toLowerCase()}>{name}</a>)}
+      <a href="../oauth/#openid-connect-providers">OpenID Connect</a>
+    </nav>}
+    {fields.length > 0 && <section>
+      <h2>Parameters</h2>
+      <dl>
+        {fields.map(field => (
+          <div class="field">
+            <dt><code>{field.name}</code></dt>
+            <dd>{field.location} · {field.type}</dd>
+            <dd class:list={{ required: field.requirement === 'Required' }}>{field.requirement}</dd>
+          </div>
+        ))}
+      </dl>
+      {service === 'rest' && fields.some(field => field.name === 'filters') && <p>Use <code>column=operator.value</code>, for example <code>id=eq.4</code>. <a href="../parameters/#filters">Filter operators →</a></p>}
+      {query && !query.startsWith('grant_type=') && operation.slug !== 'authorize' && <p>Defaults <code>?{query}</code></p>}
+      {operation.slug === 'authorize' && <p>Use <code>S256</code> for <code>code_challenge_method</code>.</p>}
+      {operation.slug === 'verify-email' && <p>Send <code>type</code> with either <code>token</code> or both <code>email</code> and <code>code</code>.</p>}
+      {operation.slug === 'update-user' && <p>Include at least one of <code>password</code>, <code>email</code> or <code>data</code>.</p>}
+      {operation.slug === 'enroll-factor' && <p>Use <code>totp</code> for <code>factor_type</code>.</p>}
+    </section>}
+    <div class:list={["responses", { "rate-limit": hasRateLimit }]}><slot /></div>
+    {errors.size > 0 && <section>
+      <h2>Common errors</h2>
+      <div class="errors">{[...errors].map(error => <a href={service === 'auth' ? '../errors/#' + (reasonCodes.has(error) ? error : 'other-errors') : '../errors/'}>{error}</a>)}</div>
+    </section>}
+    <div class="related">
+      {related.map(slug => <a href={'../' + slug + '/'}>{labels.get(slug)} →</a>)}
+      <a href="../errors/">Error reference →</a>
+      {sdk && <a href={'/' + sdkPage?.id + '/'}>SDK examples →</a>}
+    </div>
+  </div>
+  <aside id="examples" class="examples" aria-label="Examples">
+    {callback ? (
+      <div class="flow">
+        <h2>Redirect flow</h2>
+        <ol>
+          <li><a href="../authorize/">Start OAuth sign-in</a></li>
+          <li>{operation.title}</li>
+          <li><a href="../exchange-code/">Exchange the code</a></li>
+        </ol>
+      </div>
+    ) : (
+      <>
+        <h2>{websocket ? 'Client message' : 'Request'}</h2>
+        <Tabs syncKey={websocket ? 'realtime-language' : 'api-language'}>
+          {sdk && <TabItem label="JavaScript"><Code code={sdk} lang="js" frame="none" wrap /></TabItem>}
+          {frame && <TabItem label="WebSocket"><Code code={frame} lang="json" frame="none" wrap /></TabItem>}
+          {!websocket && <TabItem label="cURL"><Code code={curl} lang="bash" frame="none" wrap /></TabItem>}
+          {!websocket && <TabItem label="HTTP"><Code code={http} lang="http" frame="none" wrap /></TabItem>}
+        </Tabs>
+        <p>{websocket ? (fields.some(field => field.name === 'id') ? 'Use the same ID for subsequent messages on this subscription or channel.' : 'Send this JSON on the open connection.') : 'Use your own project URL, credentials and input values.'}</p>
+      </>
+    )}
+    {example && <>
+      <h2>{websocket ? 'Server event' : 'Response preview'} <span>{example.status}</span></h2>
+      <Code code={example.json} lang="json" frame="none" wrap />
+      <p>Illustrative JSON. Some fields are omitted.</p>
+    </>}
+  </aside>
+</div>
+<style>
+  .endpoint { display: grid; gap: 2rem; align-items: start; }
+  .endpoint > * { min-width: 0; overflow-wrap: anywhere; }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; font: 600 .95rem/1.6 var(--mono); color: var(--ink); }
+  .route strong { background: color-mix(in srgb, currentColor 11%, transparent); border-radius: 6px; padding: .22rem .55rem; font-size: .82rem; }
+  .route code { font: inherit; }
+  .summary { margin-block: 1rem; font-size: 1.04rem; }
+  .jump { display: inline-block; font-weight: 600; margin-bottom: 1rem; }
+  .access { border-left: 3px solid var(--accent); background: var(--tint); padding: .8rem 1rem; font-size: .9rem; }
+  .access strong { color: var(--green-text); }
+  .details :is(section, .responses, .related) { margin-top: 1.65rem; }
+  .endpoint h2, .responses :global(h2) { font-size: 1.3rem; font-weight: 680; margin-bottom: .7rem; }
+  .field { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem; font-size: .82rem; padding-block: .7rem; border-top: 1px solid var(--line); color: var(--ink-muted); }
+  dt { color: var(--ink); font-size: .9rem; font-weight: 600; }
+  dd:last-child { margin-left: auto; }
+  .required { color: var(--green-text); font-weight: 600; }
+  .responses, section p { font-size: .93rem; }
+  .responses :global(ul) { list-style: none; padding: 0; margin-top: 0; }
+  .responses :global(li) { padding: .65rem 0; border-top: 1px solid var(--line); }
+  .responses :global(li > code:first-child) { color: var(--green-text); background: var(--mint-wash); margin-right: .4rem; border-radius: 5px; font-weight: 650; }
+  .rate-limit :global(li:last-child > code:first-child) { background: var(--sl-color-orange-low); color: var(--sl-color-orange-high); }
+  .errors, .related { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .errors a { font: .81rem var(--mono); padding: .36rem .5rem; border-radius: 6px; background: var(--tint); border: 1px solid var(--line); color: var(--ink-soft); }
+  .related { border-top: 1px solid var(--line); padding-top: 1rem; gap: .5rem 1.2rem; font-size: .9rem; }
+  a { color: var(--green-text); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .examples { background: var(--tint); border: 1px solid var(--line); border-radius: 16px; padding: clamp(.85rem, 1.5vw, 1.4rem); }
+  .examples h2 { display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; }
+  .examples h2 span { font: 600 .83rem var(--mono); color: var(--green-text); }
+  .examples p { color: var(--ink-muted); font-size: .83rem; margin: .75rem 0 0; }
+  .examples p + h2 { margin-top: 1.5rem; }
+  .examples :global([role=tab]) { padding-inline: .65rem; font-size: .87rem; }
+  .examples :global([role=tabpanel]) { margin-top: .9rem; }
+  .flow ol { padding-left: 1.2rem; line-height: 2; }
+  @media (min-width: 72rem) {
+    .jump { display: none; }
+    .endpoint { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(1.5rem, 3vw, 3.5rem); }
+    .examples { position: sticky; top: calc(var(--sl-nav-height) + 1.25rem); max-height: calc(100dvh - var(--sl-nav-height) - 2.5rem); overflow: auto; }
+  }
+</style>
