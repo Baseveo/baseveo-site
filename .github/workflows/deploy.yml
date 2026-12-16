@@ -1,7 +1,9 @@
 # Publishes the site on every push to main: builds dist/ as check.yml does, then
 # copies it with rsync to the website server, where Caddy serves it. On the server,
 # the SSH key of the deploy user is limited by restrict and rrsync to writing in /srv/baseveo-site:
-# it opens no shell and cannot change the server's configuration.
+# it opens no shell and cannot change the server's configuration. The key and the server's host key
+# belong to the site environment, which only accepts the main branch: no other job, branch or
+# pull request can read them.
 name: deploy
 
 on:
@@ -21,8 +23,10 @@ concurrency:
 jobs:
   deploy:
     # A manual run can pick any branch: only main, which every change reaches through a pull
-    # request, is published.
+    # request, is published. The site environment refuses any other branch on its own, so a
+    # workflow changed in a branch to drop this condition still gets no key.
     if: github.ref == 'refs/heads/main'
+    environment: site
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

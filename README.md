@@ -23,7 +23,7 @@ pnpm check     # type checks and builds into dist/
 
 The built `dist/` folder is copied to a small OVHcloud server, where Caddy serves it with `deploy/Caddyfile`. The server builds nothing and runs no Node.js. The home page and the documentation are both online, and every missing page gets `src/pages/404.astro`. When the repositories open, set `repositoriesOpen` to true and list them in `publicRepositories` in the same change.
 
-The `deploy` workflow publishes every push to `main`: it builds the site, copies `dist/` with `rsync` as the `deploy` user, whose key can only write to `/srv/baseveo-site`, then checks that the site answers. It needs the secret `DEPLOY_SSH_KEY` (that key) and the variable `DEPLOY_KNOWN_HOSTS` (the server's host key, as `ssh-keyscan` prints it, checked by hand). A change to `deploy/Caddyfile` is not deployed by the workflow: an administrator installs it on the server.
+The `deploy` workflow publishes every push to `main`: it builds the site, copies `dist/` with `rsync` as the `deploy` user, whose key can only write to `/srv/baseveo-site`, then checks that the site answers. Its job runs in the `site` environment, which only accepts the `main` branch. That environment holds the secret `DEPLOY_SSH_KEY` (that key) and the variable `DEPLOY_KNOWN_HOSTS` (the server's host key, as `ssh-keyscan` prints it, checked by hand), so no other branch, workflow or pull request can read them. A change to `deploy/Caddyfile` is not deployed by the workflow: an administrator installs it on the server.
 
 ## License
 
