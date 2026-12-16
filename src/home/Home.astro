@@ -2,6 +2,7 @@
 // The home page at baseveo.com. It only states what the code does today (see AGENTS.md); what it
 // may link to depends on whether the repositories are open (launch.ts).
 import '../theme.css';
+import { icons } from './icons';
 import Terrain from './Terrain.astro';
 import logoDark from '../assets/logo-dark.svg';
 import logoLight from '../assets/logo-light.svg';
@@ -121,7 +122,7 @@ const questions = [
       <div class="tools">
         <button type="button" class="theme" aria-label="Night mode" title="Night mode" hidden>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path class="moon" d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10ZM18 2v5m-2.5-2.5h5"/>
+            <path class="moon" d={icons.moon}/>
             <g class="sun">
               <circle cx="12" cy="12" r="4"/>
               <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
@@ -555,7 +556,8 @@ const questions = [
     border: 1px solid var(--line);
     color: var(--ink);
   }
-  .menu svg, .theme svg { vertical-align: middle; }
+  .menu svg { vertical-align: middle; }
+  .theme:not([hidden]) { display: grid; place-items: center; padding: 0; }
   .menu:hover, .theme:hover { background: var(--mint-wash); }
   @media (max-width: 410px) {
     .tools { gap: 5px; }
