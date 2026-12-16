@@ -1,7 +1,9 @@
 // Turns the README of each Baseveo repository into a reference page, so that the API is
 // documented in one place: next to its code. Usage: node scripts/sync-readmes.mjs [folder],
 // where folder holds the repositories side by side (default: repos/; ../ works for a local
-// checkout of every repository). Open builds require all reference content.
+// checkout of every repository). Open builds require all reference content. While the
+// repositories are private, the pages are generated from local checkouts and committed: a build
+// without the checkouts, such as CI, keeps the committed page.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -34,6 +36,7 @@ const resolved = [];
 for (const page of pages) {
   const readme = join(source, page.repo, 'README.md');
   const repoURL = `https://github.com/Baseveo/${page.repo}`;
+  const out = join('src/content/docs', page.out);
   let content;
   if (existsSync(readme)) {
     content = readFileSync(readme, 'utf8');
@@ -44,16 +47,18 @@ for (const page of pages) {
     const response = await fetch(url, { signal: AbortSignal.timeout(15000), redirect: 'error' });
     if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
     content = await response.text();
+  } else if (existsSync(out)) {
+    console.warn(`${readme} not found: keeping the committed ${out}`);
+    continue;
   } else {
-    console.warn(`${readme} not found: page ${page.out} links to the repository`);
-    content = `See the README of [${page.repo}](${repoURL}).\\n`;
+    throw new Error(`Missing reference source: ${readme}, and no committed ${out}. Run pnpm sync .. --strict with every repository checked out next to this one.`);
   }
-  const body = absoluteLinks(content.replace(/^# .*\\n+/, ''), page.repo);
+  const body = absoluteLinks(content.replace(/^# .*\n+/, ''), page.repo);
   if (!body.trim()) throw new Error(`Empty reference source: ${readme}`);
-  resolved.push({ page, repoURL, body });
+  resolved.push({ page, repoURL, body, out });
 }
 
-for (const { page, repoURL, body } of resolved) {
+for (const { page, repoURL, body, out } of resolved) {
   const front = [
     '---',
     `title: ${JSON.stringify(page.title)}`,
@@ -64,7 +69,6 @@ for (const { page, repoURL, body } of resolved) {
     `:::note\nGenerated from the README of [${page.repo}](${repoURL}), which is the reference.\n:::`,
     '',
   ].join('\n');
-  const out = join('src/content/docs', page.out);
   mkdirSync(join(out, '..'), { recursive: true });
   writeFileSync(out, front + '\n' + body);
 }

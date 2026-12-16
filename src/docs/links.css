@@ -1,0 +1,7 @@
+/* Link to a repository that is not public yet (src/docs/repository-links.ts): no target, only text. */
+.link-disabled {
+  color: var(--sl-color-gray-3);
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: not-allowed;
+}

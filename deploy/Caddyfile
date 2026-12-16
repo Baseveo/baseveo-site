@@ -9,20 +9,14 @@ baseveo.com {
 	root * /srv/baseveo-site
 	encode zstd gzip
 
+	# 'wasm-unsafe-eval' lets the documentation search (Pagefind) compile its WebAssembly; it does not
+	# allow eval() in JavaScript.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'"
 		-Server
-	}
-
-	# Until the repositories open, the documentation stays offline: its pages, its
-	# search index and the sitemap that lists them are in dist/ but not served. Remove this block
-	# when repositoriesOpen becomes true in src/home/launch.ts.
-	@documentation path /docs /docs/* /pagefind/* /sitemap-index.xml /sitemap-0.xml
-	handle @documentation {
-		error 404
 	}
 
 	# Astro puts a hash in the names under /_astro/, so those files never change.

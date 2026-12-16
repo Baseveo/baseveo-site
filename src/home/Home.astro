@@ -8,7 +8,7 @@ import logoDark from '../assets/logo-dark.svg';
 import logoLight from '../assets/logo-light.svg';
 import symbol from '../assets/symbol.svg';
 import { highlight } from './highlight';
-import { links, repositoriesOpen } from './launch';
+import { documentationOnline, links, repositoriesOpen } from './launch';
 import { errorSample } from './samples';
 import SdkTabs from './SdkTabs.astro';
 import RequestFlow from './RequestFlow.astro';
@@ -127,7 +127,7 @@ const questions = [
       <a href="/" class="brand"><img class="night-logo" src={logoDark.src} alt="Baseveo" width="118" height="34" /><img class="day-logo" src={logoLight.src} alt="Baseveo" width="118" height="34" /></a>
       <nav aria-label="Main">
         <a href="#product">Product</a>
-        {repositoriesOpen && <a href={links.docs}>Docs</a>}
+        {documentationOnline && <a href={links.docs}>Docs</a>}
         <a href="#self-host">Self-hosting</a>
         <a href="#sdk">SDK</a>
         <a href="#questions">FAQ</a>
@@ -300,7 +300,7 @@ const questions = [
           }
         </div>
         {
-          repositoriesOpen && (
+          documentationOnline && (
             <div>
               <span class="footer-title">Developers</span>
               <a href={links.docs}>Docs</a>

@@ -1,12 +1,22 @@
 /**
- * What the home page may link to. The home page is online before the repositories open,
- * and the documentation only once they do, since its reference pages come from their READMEs: until then the page links to no
- * repository and no page under /docs, and speaks of the open source release as coming.
+ * What the site may link to. The documentation is online before the repositories open: its
+ * reference pages are committed, generated from the READMEs of local checkouts, and every link
+ * into a repository that is not public yet loses its target (src/docs/repository-links.ts).
  *
- * When the repositories open, set `repositoriesOpen` to true and remove the /docs block from
- * deploy/Caddyfile, in the same change.
+ * When the repositories open, set `repositoriesOpen` to true and list them in
+ * `publicRepositories`, in the same change.
  */
 export const repositoriesOpen = false;
+
+/** Whether baseveo.com serves /docs. Keep deploy/Caddyfile and the /docs check of deploy.yml in step with it. */
+export const documentationOnline = true;
+
+/**
+ * Baseveo repositories anyone can open on GitHub, by name (for example `baseveo-js`). Links into
+ * any other Baseveo repository, and to the organization page while this list is empty, are
+ * rendered disabled.
+ */
+export const publicRepositories: readonly string[] = [];
 
 /** Links of the home page, set to their target once the repositories are open. */
 export const links = {

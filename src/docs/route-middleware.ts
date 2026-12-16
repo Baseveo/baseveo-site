@@ -1,0 +1,15 @@
+import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
+
+import { publicRepositories } from '../home/launch.ts';
+import { isPrivateRepositoryLink } from './repository-links.ts';
+
+/**
+ * Hides the "Edit page" link of a page whose source sits in a repository that is not public yet:
+ * the reference pages set their own `editUrl`, which Markdown plugins never see.
+ */
+export const onRequest = defineRouteMiddleware((context) => {
+  const route = context.locals.starlightRoute;
+  if (route.editUrl && isPrivateRepositoryLink(route.editUrl.href, publicRepositories)) {
+    route.editUrl = undefined;
+  }
+});

@@ -1,0 +1,207 @@
+---
+title: "Docker Compose"
+description: "Run the whole stack on one server."
+editUrl: "https://github.com/Baseveo/baseveo-infra/edit/main/README.md"
+---
+
+:::note
+Generated from the README of [baseveo-infra](https://github.com/Baseveo/baseveo-infra), which is the reference.
+:::
+
+Baseveo deployment: Docker Compose for simple self-hosting and for developing the services themselves. To develop an application, `baseveo start` (`baseveo-cli`) runs one stack per project without cloning the services. Helm charts and Terraform will live here too.
+
+## Prerequisites
+
+All the service repos cloned next to this one:
+
+```
+baseveo/
+  baseveo-infra/
+  baseveo-gateway/
+  baseveo-auth/
+  baseveo-rest/
+  baseveo-realtime/
+  baseveo-storage/
+  baseveo-meta/
+  baseveo-studio/
+  baseveo-go/        # only to update the services' dependencies
+```
+
+## Container logs
+
+Each Compose service, including Caddy, uses Docker's local driver with five files of up to 20 MB each. Budget roughly 100 MB per container before compression, separate from application volumes and backups. Read recent entries with `docker compose logs --since 1h auth` using the active stack's Compose files. Recreate existing containers during the next planned upgrade for new logging options to apply.
+
+## Running the stack
+
+```bash
+cp compose/.env.example compose/.env
+chmod 600 compose/.env
+```
+
+Fill in the empty values of `compose/.env`: the stack refuses to start while a required one is empty, and the gateway, Studio and the services refuse any key or secret containing `change-me`. Use `openssl rand -hex 24` for `POSTGRES_PASSWORD`, `API_DB_PASSWORD`, `AUTH_DB_PASSWORD`, `REALTIME_DB_PASSWORD` and `AUTHENTICATOR_DB_PASSWORD` (they go into a URL), `openssl rand -base64 48` for `ANON_KEY`, `SERVICE_ROLE_KEY` and the five `*_SERVICE_SECRET`. These commands fill in each one that is still empty:
+
+```bash
+for name in POSTGRES_PASSWORD API_DB_PASSWORD AUTH_DB_PASSWORD REALTIME_DB_PASSWORD AUTHENTICATOR_DB_PASSWORD; do
+  sed -i "s|^$name=$|$name=$(openssl rand -hex 24)|" compose/.env
+done
+for name in ANON_KEY SERVICE_ROLE_KEY AUTH_SERVICE_SECRET REST_SERVICE_SECRET \
+  REALTIME_SERVICE_SECRET STORAGE_SERVICE_SECRET META_SERVICE_SECRET; do
+  sed -i "s|^$name=$|$name=$(openssl rand -base64 48)|" compose/.env
+done
+```
+
+`JWT_SIGNING_KEY` and `JWT_PUBLIC_KEYS` form the hybrid ML-DSA-65 and Ed25519 key pair that signs access tokens. OpenSSL cannot produce it: the auth service prints it, ready to paste into `compose/.env`. Only auth gets the private key; auth, the gateway and realtime get the public keys.
+
+```bash
+docker run --rm $(docker build -q ../baseveo-auth) generate-signing-key
+```
+
+`MFA_ENCRYPTION_KEY` encrypts the secrets of TOTP second factors: `openssl rand -base64 32`, or the auth service's `generate-mfa-key`. When empty, the second factor is disabled. Losing it makes every enrolled factor unusable. `ANONYMOUS_SIGN_IN_ENABLED=true` turns on anonymous sign-in.
+
+To change keys without signing anyone out: put the new key in `JWT_SIGNING_KEY`, and in `JWT_PUBLIC_KEYS` the new public key followed by the old one, separated by a comma; restart the stack; remove the old public key one access token lifetime later (15 minutes by default). Then:
+
+```bash
+docker compose -f compose/docker-compose.yml up --build -d
+```
+
+The gateway is published on http://127.0.0.1:8000 and Studio on http://127.0.0.1:3000, on the loopback only, since Docker's port rules bypass the host's firewall; to reach the stack from other machines, use the production overlay, which puts Caddy and TLS in front of the gateway. Studio's port matters most: Studio's server holds the `SERVICE_ROLE_KEY` and calls the gateway with it, without asking for a password. The other services can only be reached on the Compose network. On top of that, each one only accepts requests that carry its own secret, which only the gateway shares with it.
+
+## Run the released images on a server
+
+From an Infra checkout at the exact release tag, with `compose/.env` set as in the production guide, use the same Compose files for install, upgrades, backup and restore. Run these exports again in each shell. Example for Linux with Git and Docker Compose 2.24.4 or newer:
+
+```bash
+BASEVEO_VERSION=$(git describe --tags --exact-match --match 'v[0-9]*' HEAD) || exit 1
+export BASEVEO_VERSION
+export COMPOSE_FILE=compose/docker-compose.yml:compose/docker-compose.production.yml:compose/docker-compose.release.yml
+docker compose config --quiet
+docker compose pull gateway auth rest realtime storage meta studio caddy
+docker compose build postgres
+docker compose up -d --no-build
+```
+
+The last file replaces the seven application builds with images of the selected version. Only the PostgreSQL build context comes from this checkout. No sibling repositories are needed. While images are private, use an account with package read access. Verify the image digests against the release manifest. Check the overlays offline with `bash compose/check-release.sh` (Python 3 and Docker Compose), and the Caddy routes with `bash compose/check-caddy.sh` (Docker and jq).
+
+## Production from source
+
+`compose/docker-compose.production.yml` goes on top of `docker-compose.yml` for a server: Caddy obtains TLS certificates for `BASEVEO_DOMAIN` and `STUDIO_DOMAIN`, two different host names, and is the only service published externally, on ports 80 and 443; on `BASEVEO_DOMAIN` it sends the public API's routes to the gateway (not `/meta/v1`, which runs any SQL with the `service_role` key: Studio reaches it inside the Docker network; to expose it, add `/meta/v1 /meta/v1/*` to the `@api` matcher of `compose/caddy/Caddyfile`) and answers 404 to anything else; on `STUDIO_DOMAIN` it serves Studio, after asking for `DASHBOARD_USERNAME` and its password, generated with `openssl rand -base64 24`, whose hash (`caddy hash-password`) goes in `DASHBOARD_PASSWORD_HASH`, between single quotes; the stack refuses to start without them; `DASHBOARD_ALLOWED_IPS`, optional, lists the addresses or ranges that may reach Studio, space separated: Caddy answers 403 to any other address before asking for the password, leaves the API's routes alone, and checks the address of the TCP peer, so behind another proxy or a CDN the list names that proxy; empty, Studio is reachable from anywhere; the gateway trusts its `X-Forwarded-For` (`TRUSTED_PROXIES`), so the rate limit still counts each client on its own; every service restarts with the server.
+
+```bash
+docker compose -f compose/docker-compose.yml -f compose/docker-compose.production.yml up --build -d
+```
+
+Set `SMTP_HOST` and `SITE_URL` in production: without them no email goes out, and sign-up tells whether an address already has an account. The whole procedure, from the server to the checklist before going live, is in the [production guide](https://baseveo.com/docs/self-hosting/production/).
+
+## Migrations over SSH
+
+The production overlay publishes Postgres on the server's loopback at `127.0.0.1:5432`. Use [Docker Engine 28 or newer](https://docs.docker.com/engine/network/port-publishing/) to prevent machines on the same network segment from reaching loopback ports. If the port is taken, set `POSTGRES_LOCAL_PORT` in `compose/.env` before starting the stack. The container still listens on 5432.
+
+On the server, check `docker compose port postgres 5432` with the production files. Expect `127.0.0.1:5432` by default. With Docker's userland proxy enabled, `sudo ss -tlnp` also shows `docker-proxy` listening on that address.
+
+On your workstation, replace `user@server` with your SSH destination and keep the tunnel open during migrations. If you changed the server port, replace the last `5432` in the forwarding rule.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:54329:127.0.0.1:5432 user@server
+```
+
+In another terminal, check the connection and enter `API_DB_PASSWORD` at the prompt. Close the tunnel with Ctrl+C when finished.
+
+```bash
+psql -h 127.0.0.1 -p 54329 -U baseveo_api -d baseveo -W -c 'SELECT 1'
+```
+
+## Google sign-in
+
+Leave the Google settings empty to keep the provider off. To enable it in Compose, set `PUBLIC_URL` to the gateway origin, for example `https://api.example.com`, and `SITE_URL` to your application URL. Register `https://api.example.com/auth/v1/callback` with your own host at Google. Set `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET` in the server's private `compose/.env`. Recreate auth and check the providers in `GET /auth/v1/settings` with the public project key.
+
+## Postgres users
+
+No service connects as a superuser. On first start, on an empty volume, `compose/postgres/initdb/10-baseveo-users.sh` creates the `anon`, `authenticated` and `service_role` roles, then four users:
+
+- `baseveo_authenticator` (requests of rest, storage and realtime): `NOINHERIT`, a member of `anon`, `authenticated` and `service_role` only, owning nothing. Each request switches from it to the caller's role, so a `RESET ROLE` in a project's policy or function returns to it, and never to the owner of the project's tables. The three services check these attributes at start-up and refuse to serve otherwise.
+- `baseveo_api` (meta; migrations of rest and storage, and storage's own queries): owner of the database, and therefore of the `public` schema and of what Studio creates there. Studio's SQL editor acts as this user: it reads neither the `auth` schema nor the server's files, and runs no programs.
+- `baseveo_auth` (auth): owner of the `auth` schema only.
+- `baseveo_realtime` (migrations and change stream of realtime): acts as `baseveo_api`, with the additional `REPLICATION` attribute that logical replication requires.
+
+The `baseveo` superuser (`POSTGRES_PASSWORD`) is only used by this script and for administration.
+
+### Upgrading a volume created before these users
+
+On an existing volume, Postgres does not rerun its initialization scripts. Add the missing passwords to `compose/.env` (`AUTHENTICATOR_DB_PASSWORD` for a volume created before `baseveo_authenticator`), then, with the stack stopped except Postgres:
+
+```bash
+docker compose -f compose/docker-compose.yml up -d postgres
+docker compose -f compose/docker-compose.yml exec postgres bash /docker-entrypoint-initdb.d/10-baseveo-users.sh
+docker compose -f compose/docker-compose.yml up --build -d
+```
+
+The script creates the users and transfers to them the superuser's schemas, tables, views, sequences, functions, types and publication, keeping the privileges already granted; extension objects stay with their owner. It can safely be run again, for example to change the passwords after editing them in `compose/.env`.
+
+## Postgres extensions
+
+The stack builds its Postgres from `compose/postgres/Dockerfile`: `postgres:18` with `pgvector` (`vector`) and `pg_cron`. `pgcrypto`, `uuid-ossp` and `pg_stat_statements` come with Postgres. None is enabled: a project enables the ones it needs, as the superuser.
+
+```bash
+docker compose -f compose/docker-compose.yml exec postgres psql -U baseveo -d baseveo -c 'CREATE EXTENSION vector'
+```
+
+`pg_stat_statements` and `pg_cron` are loaded at start (`shared_preload_libraries`), and `pg_cron` runs its jobs in the `baseveo` database. On a volume created with `postgres:18`, `up --build` is enough: the data does not change.
+
+## Trying it out
+
+Create a table protected by RLS (full example in `baseveo-rest/README.md`), as the `baseveo_api` user, as Studio does:
+
+```bash
+docker compose -f compose/docker-compose.yml exec -T postgres psql -U baseveo_api -d baseveo <<'SQL'
+CREATE TABLE todos (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    owner uuid NOT NULL DEFAULT baseveo.user_id(),
+    title text NOT NULL
+);
+ALTER TABLE todos ENABLE ROW LEVEL SECURITY;
+GRANT SELECT, INSERT, UPDATE, DELETE ON todos TO authenticated;
+CREATE POLICY own_todos ON todos USING (owner = baseveo.user_id()) WITH CHECK (owner = baseveo.user_id());
+SQL
+```
+
+Sign up, sign in, then write and read with the token obtained:
+
+```bash
+set -a; . compose/.env; set +a
+curl -s localhost:8000/auth/v1/signup -H "apikey: $ANON_KEY" -d '{"email":"alice@example.com","password":"correct horse battery"}'
+TOKEN=$(curl -s 'localhost:8000/auth/v1/token?grant_type=password' -H "apikey: $ANON_KEY" -d '{"email":"alice@example.com","password":"correct horse battery"}' | jq -r .access_token)
+curl -s localhost:8000/rest/v1/todos -H "apikey: $ANON_KEY" -H "Authorization: Bearer $TOKEN" -d '{"title":"milk"}'
+curl -s 'localhost:8000/rest/v1/todos?select=title' -H "apikey: $ANON_KEY" -H "Authorization: Bearer $TOKEN"
+```
+
+Another user reads `[]`, a call with only the anon key gets 403, and a call with `SERVICE_ROLE_KEY` sees every row.
+
+Files: buckets are created with the `service_role` key, and file permissions come from policies on `storage.objects` (examples in `baseveo-storage/README.md`).
+
+```bash
+curl -s localhost:8000/storage/v1/bucket -H "apikey: $SERVICE_ROLE_KEY" -d '{"id":"logos","public":true}'
+curl -s localhost:8000/storage/v1/object/logos/logo.svg -H "apikey: $SERVICE_ROLE_KEY" -H 'Content-Type: image/svg+xml' --data-binary @logo.svg
+curl -s localhost:8000/storage/v1/public/logos/logo.svg   # no key: public bucket
+```
+
+## Stopping
+
+```bash
+docker compose -f compose/docker-compose.yml down
+```
+
+The data stays in the `postgres-data` and `storage-data` volumes; `down -v` deletes them.
+
+## Backup and restore
+
+`compose/backup.sh` writes the database (`pg_dump`) and the storage files into one folder, `backups/<date>` by default, stopping only the storage service meanwhile so that both match. `compose/restore.sh <folder>` puts them back into a stopped stack whose volumes do not exist yet, with the `compose/.env` of the backed-up stack. Schedule, off-site copies and the restore test are in the [backup guide](https://baseveo.com/docs/self-hosting/backup/).
+
+## Checking the configuration
+
+```bash
+docker compose -f compose/docker-compose.yml config --quiet
+```
+
+## License
+
+Apache-2.0, see `LICENSE`. Contributions are signed off with `git commit -s` (DCO), see [CONTRIBUTING.md](https://github.com/Baseveo/.github/blob/main/CONTRIBUTING.md).

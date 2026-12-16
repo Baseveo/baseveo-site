@@ -1,0 +1,171 @@
+---
+title: "CLI"
+description: "Local stack per project, migrations and generated types."
+editUrl: "https://github.com/Baseveo/baseveo-cli/edit/main/README.md"
+---
+
+:::note
+Generated from the README of [baseveo-cli](https://github.com/Baseveo/baseveo-cli), which is the reference.
+:::
+
+Baseveo's developer CLI (`baseveo`): initialize a project, run its stack locally, write and apply its migrations, generate zod schemas of its tables for the SDK.
+
+Part of [Baseveo](https://github.com/Baseveo), an open source backend-as-a-service platform.
+
+## Starting a project
+
+Prerequisite: Docker with the compose plugin.
+
+```bash
+cd my-app
+baseveo init      # creates baseveo/: config.yaml, .env (generated secrets), migrations/, seed.sql
+baseveo start     # runs the project's stack and prints its URL and keys
+```
+
+`init` writes:
+
+- `baseveo/config.yaml`, to commit: project identifier, local ports (API 54400, Postgres 54401; Studio takes the API's port + 2, 54402), exposed schema (`public`) and, under `auth`, `anonymous_sign_in` (`false` by default; `true` turns on anonymous sign-in);
+- `baseveo/.env`, mode `0600` and ignored by git: Postgres passwords, the key pair that signs access tokens (`JWT_SIGNING_KEY`, for auth only, and `JWT_PUBLIC_KEYS`, for auth, gateway and realtime), `anon` and `service_role` keys, the gateway's secrets for each service, the `MFA_ENCRYPTION_KEY` that encrypts second factors (for auth only), all drawn at random for this project;
+- `baseveo/.gitignore`, `baseveo/migrations/` and `baseveo/seed.sql`, sample rows that `db reset` loads (only comments at first).
+
+No service connects to Postgres as a superuser. `start` first runs Postgres, then the `10-baseveo-users.sh` script (the same as in `baseveo-infra`), which creates the `anon`, `authenticated` and `service_role` roles and four users:
+
+- `baseveo_authenticator` (requests of rest, storage and realtime): `NOINHERIT`, a member of `anon`, `authenticated` and `service_role` only, owning nothing. Each request switches from it to the caller's role, so a `RESET ROLE` in a policy or function returns to it, never to the owner of your tables;
+- `baseveo_api` (meta, the migrations of rest and storage, storage's own queries, as well as `db push` and `gen types`): owner of the database. Studio's SQL editor acts as this user: it reads neither the `auth` schema nor the server's files, and runs no programs;
+- `baseveo_auth` (auth): owner of the `auth` schema only;
+- `baseveo_realtime` (migrations and change stream of realtime): acts as `baseveo_api`, with the additional `REPLICATION` attribute.
+
+The `baseveo` superuser (`POSTGRES_PASSWORD`) is only used by this script. The script runs again on every `start`: on a project created before these users existed, `start` draws the missing passwords into `baseveo/.env`, creates the users and transfers the superuser's objects to them. The passwords in `baseveo/.env` are also reapplied on every `start`.
+
+Each service only accepts requests that carry its own secret, which only the gateway sends it (`AUTH_SERVICE_SECRET`, `REST_SERVICE_SECRET`, `REALTIME_SERVICE_SECRET`, `STORAGE_SERVICE_SECRET`, `META_SERVICE_SECRET`): a forged identity header sent directly to a service gets 401.
+
+On a project created by an older version of the CLI, any command appends to `baseveo/.env` the secrets the current stack is missing, without touching the other lines. A project created when access tokens were still signed with `JWT_SECRET` thus gets a signing key pair; its `JWT_SECRET` line is no longer used and can be removed. Access tokens already issued are refused: users have to sign in again.
+
+Each project has its own Docker stack (`baseveo-<project_id>`): several projects run side by side if they have different ports. Only the gateway, Postgres and Studio are published, on `127.0.0.1` only. Studio opens without signing in, as `supabase start`'s does: its server holds the `service_role` key and calls the gateway with it, so the key never reaches the browser, and whoever can reach `127.0.0.1` can already read `baseveo/.env`. Locally, the gateway accepts every CORS origin: each call must still carry the project's key.
+
+## Commands
+
+| Command | Role |
+| --- | --- |
+| `baseveo init [--project-id id]` | Creates `baseveo/`; the identifier comes from the folder name by default |
+| `baseveo start [--source folder]` | Runs the stack and waits until it is up, then prints the Studio and API URLs and the keys |
+| `baseveo stop` | Stops the stack, keeping its data |
+| `baseveo status` | Container status, URLs and keys |
+| `baseveo migration new <name>` | Creates `baseveo/migrations/<UTC date>_<name>.sql` |
+| `baseveo db push [--remote] [--yes] [--dry-run]` | Applies pending migrations, all in one transaction, to the local database or with `--remote` to a server's (see [Production](#production)); `--dry-run` only lists them |
+| `baseveo db reset [--yes] [--source folder]` | Deletes rows, users and files, restarts the stack and applies all migrations, then `baseveo/seed.sql` |
+| `baseveo db dump [--data-only] [--schema name] [--file path]` | Writes the schema of the project's tables, or their rows as `INSERT` statements, as SQL |
+| `baseveo gen types [-o file]` | Writes a zod schema and a type per table and view of the exposed schema |
+
+`--workdir folder` chooses the project root, the current folder by default.
+
+Applied migrations are recorded in `baseveo_migrations.schema_migrations`, separately from the services' migrations. A name without a schema (`CREATE TABLE todos`) goes into the exposed schema from `config.yaml`. A migration that was already applied must not be changed: write a new one.
+
+## Production
+
+`baseveo db push --remote` applies the pending migrations to a self-hosted server, with the same record and the same single transaction as locally. The CLI does not open the SSH tunnel: keep one open to the Postgres port that [`baseveo-infra`](https://github.com/Baseveo/baseveo-infra#migrations-over-ssh) publishes on the server's loopback.
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:54329:127.0.0.1:5432 user@server
+```
+
+In another terminal, name the database in `BASEVEO_DB_URL`, with the server's `API_DB_PASSWORD`. The URL is only read from the environment, since a flag would leave the password in the process list. Percent-encode the special characters of the password. In bash, this reads it without showing it or keeping it in the history:
+
+```bash
+read -rs API_DB_PASSWORD
+export BASEVEO_DB_URL="postgres://baseveo_api:$API_DB_PASSWORD@127.0.0.1:54329/baseveo"
+baseveo db push --remote --dry-run
+baseveo db push --remote
+```
+
+The command shows the database and the pending migrations, then asks for `yes`; `--yes` skips the question, for CI. It refuses a database without the `baseveo` schema, and a connection to another machine without `sslmode=require`, `verify-ca` or `verify-full`; prefer `verify-full`, the only one that also checks the server's name.
+
+Back up the server first: the transaction undoes a migration that fails, not one that drops the wrong column. `seed.sql` is never loaded on a server.
+
+## Seed file and dump
+
+`baseveo db reset` loads `baseveo/seed.sql` after the migrations, in one transaction: on an error, none of it is loaded, and the database keeps the migrations and any rows they created. It runs as `baseveo_api`, like the migrations, so it writes the project's tables but not the `auth` schema. `db push` does not load it: the rows would be added again on every push. A project without `seed.sql` (created by an older CLI) skips this step.
+
+Create test users after reset through the Auth admin API so Auth enforces its password policy and hashes the password. Run this example in a local server-side Node.js script with the project's `SERVICE_ROLE_KEY` and a test-only `TEST_PASSWORD` in the environment. Keep both out of browser code and version control.
+
+```js
+const response = await fetch('http://127.0.0.1:54400/auth/v1/admin/users', {
+  method: 'POST',
+  headers: { apikey: process.env.SERVICE_ROLE_KEY, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email: 'tester@example.com', password: process.env.TEST_PASSWORD }),
+});
+if (!response.ok) throw new Error(`Creating the test user failed with HTTP ${response.status}`);
+```
+
+`baseveo db dump` runs `pg_dump` inside the stack's Postgres, as `baseveo_api`, so no Postgres client is needed. It exports all application schemas, including those outside the configured API schema. Repeat `--schema name` to select exact application schema names. Internal, system and extension-owned schemas are excluded, including `auth` and `storage`: users, their password hashes and file records stay out. By default it writes the schema, for example to turn tables made in Studio into a migration; `--data-only` writes the rows as `INSERT` statements, ready for `seed.sql`:
+
+```bash
+baseveo db dump -o baseveo/migrations/20261211100000_studio_tables.sql
+baseveo db dump --data-only -o baseveo/seed.sql
+```
+
+Use `--file path` (or `--output path`, `-o path`) to replace a file with owner-only permissions on Unix. Without a file option, SQL goes to standard output. Review dumps before committing them. Application rows can contain personal data. A seed syntax error reports the line when PostgreSQL supplies a position.
+
+## Types for the SDK
+
+```bash
+baseveo gen types -o src/database.ts
+```
+
+```ts
+import { todosRow } from './database';
+
+const { data } = await baseveo.from('todos', todosRow).select(); // data: TodosRow[]
+```
+
+Integers and `numeric` become numbers, `bool` booleans, `json` and `jsonb` JSON, enums `z.enum`, and everything else (dates, UUIDs, text) strings. View columns are always nullable: Postgres does not keep their `NOT NULL`.
+
+Each function callable through `/rest/v1/rpc` gives a `{ name, arguments, returns }` definition for `baseveo.rpc`:
+
+```ts
+import { addTodoFunction } from './database';
+
+const { data } = await baseveo.rpc(addTodoFunction, { title: 'milk' }); // data: TodosRow
+```
+
+Arguments with a default value are optional. The result is an array for a `SETOF` or `TABLE` function, `null` for `void`, the table's schema for a row type, an object for `OUT` parameters, and a nullable value otherwise; a `record` without declared columns or a composite type other than a table gives `z.unknown()`. The versions of an overloaded function share one definition, with unions. Functions rest cannot call (variadic, unnamed arguments, procedures) are skipped.
+
+## Installing
+
+Binaries for macOS, Linux and Windows (amd64, arm64) in the `baseveo-cli` GitHub releases, with their SHA-256 sums in `SHA256SUMS`.
+
+## Service images
+
+`start` uses the `ghcr.io/baseveo/baseveo-<service>` images, at the CLI's version (`latest` for a development CLI). As long as the repos are private, so are the images: `docker login ghcr.io` with a GitHub token that has `read:packages`.
+
+To run the services from a source folder instead of the published images, `--source` builds them from a folder that contains the `baseveo-gateway`, `baseveo-auth`, `baseveo-rest`, `baseveo-realtime`, `baseveo-storage` and `baseveo-meta` repos:
+
+```bash
+baseveo start --source ~/code/baseveo
+```
+
+## Cloud projects
+
+The cloud offering does not exist yet. `db push` targets the local stack or, with `--remote`, a self-hosted server, and `gen types` the local stack; `baseveo login` and `baseveo link` will add a cloud project as another target, without changing the other commands.
+
+## Developing the CLI
+
+The `e2e` workflow tests the proposed merge on internal pull requests (except Dependabot) and can also run manually. It builds this checkout with the other stack components and runs the [SDK end-to-end suite](https://github.com/Baseveo/baseveo-js#end-to-end-tests-from-source). The job summary lists the exact revisions.
+
+```bash
+make check
+```
+
+Integration tests (files in temporary folders, catalog and migrations on a throwaway Postgres):
+
+```bash
+docker run -d --rm --name baseveo-cli-test-db -e POSTGRES_PASSWORD=test -p 127.0.0.1:55472:5432 postgres:18
+BASEVEO_CLI_TEST_DATABASE_URL='postgres://postgres:test@127.0.0.1:55472/postgres?sslmode=disable' make test-integration
+docker stop baseveo-cli-test-db
+```
+
+Set `BASEVEO_CLI_TEST_DUMP=1` for the additional Compose tests in `make test-integration`: a dump replayed with `db reset`, and `db push --remote`. Each creates a separate random project, starts only PostgreSQL 18 and removes the test volumes. CI enables it.
+
+## License
+
+Apache-2.0, see `LICENSE`. Contributions are signed off with `git commit -s` (DCO), see [CONTRIBUTING.md](https://github.com/Baseveo/.github/blob/main/CONTRIBUTING.md).

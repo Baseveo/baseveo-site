@@ -62,10 +62,6 @@ jobs:
       - name: Check that the site answers
         run: |
           curl --fail --silent --show-error --output /dev/null https://baseveo.com/
-          # Until the repositories open, the documentation must stay offline.
-          # Remove this check with the /docs block of deploy/Caddyfile.
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' https://baseveo.com/docs/)
-          if [ "$status" != "404" ]; then
-            echo "::error::https://baseveo.com/docs/ answers $status instead of 404 while the repositories are private."
-            exit 1
-          fi
+          # The documentation is online (documentationOnline in src/home/launch.ts): a 404 here means
+          # the server still runs a Caddyfile that blocks /docs.
+          curl --fail --silent --show-error --output /dev/null https://baseveo.com/docs/
