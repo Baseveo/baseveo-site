@@ -12,8 +12,8 @@ A Baseveo install keeps its data in two places that only make sense together: th
 
 | What | Where | Backed up by |
 | --- | --- | --- |
-| Database: every schema (`public` and those of the services, with their migration history), rows, policies, privileges and the realtime publication | `baseveo_postgres-data` volume | `compose/backup.sh` |
-| Uploaded files | `baseveo_storage-data` volume | `compose/backup.sh` |
+| Database: every schema (`public` and those of the services, with their migration history), rows, policies, privileges and the realtime publication | Compose volume mounted at `/var/lib/postgresql` | `compose/backup.sh` |
+| Uploaded files | Compose volume mounted at `/data` | `compose/backup.sh` |
 | Keys and passwords | `compose/.env` | you, once and after each change: see [Production install](/docs/self-hosting/production/#secrets) |
 
 `compose/.env` is not in the backup folder on purpose: keep it apart, in a password manager or another vault. Without it, a restored install needs a new `JWT_SIGNING_KEY`, which makes every access token already issued invalid, and loses every enrolled second factor for good (new `MFA_ENCRYPTION_KEY`).
