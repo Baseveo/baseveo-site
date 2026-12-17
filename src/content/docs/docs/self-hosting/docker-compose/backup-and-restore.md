@@ -6,7 +6,7 @@ next: false
 tableOfContents: false
 ---
 
-`compose/backup.sh` writes the database (`pg_dump`) and the storage files into one folder, `backups/<date>` by default, stopping only the storage service meanwhile so that both match. `compose/restore.sh <folder>` puts them back into a stopped stack whose volumes do not exist yet, with the `compose/.env` of the backed-up stack. Schedule, off-site copies and the restore test are in the [backup guide](/docs/self-hosting/backup/).
+`compose/backup.sh` writes the database (`pg_dump`) and the storage files into one folder, `backups/<date>` by default, stopping only the storage service meanwhile so that both match. `compose/restore.sh <folder>` puts them back into a stopped stack whose volumes do not exist yet, with the `compose/.env` of the backed-up stack, then runs the users script again: a backup taken before an upgrade comes back with the current owners and guard. Schedule, off-site copies and the restore test are in the [backup guide](/docs/self-hosting/backup/).
 
 Use Linux with Bash, jq, flock, cmp and sha256sum. Run both scripts from the same directory with the same Docker context, exported `COMPOSE_FILE` and active profiles as the stack. Without that export they use `compose/docker-compose.yml`. Compose resolves the project (including `COMPOSE_PROJECT_NAME` in `compose/.env` or the shell) and any volume name overrides. Keep the configuration fixed and run one operation at a time.
 
@@ -18,7 +18,7 @@ On a fresh target, run `compose/restore.sh --check <folder>` first. Compare the 
 
 ### Isolated recovery tests
 
-Run `bash compose/check-volumes.sh` and `bash compose/check-backup-errors.sh` offline. On a disposable local Docker engine, `bash compose/check-restore.sh` builds Postgres and checks extensions, project isolation, profile changes and refusal of a running container without a working Storage API. This CI job needs no private service sources.
+Run `bash compose/check-volumes.sh` and `bash compose/check-backup-errors.sh` offline. On a disposable local Docker engine, `bash compose/check-restore.sh` builds Postgres and checks extensions, project isolation, profile changes, refusal of a running container without a working Storage API and the guard after restoring a backup taken before `baseveo_platform`. `bash compose/check-roles.sh` checks the users, the owners of the internal objects and the guard on a fresh volume and on an upgraded one. These CI jobs need no private service sources.
 
 For live qualification, use the matching Gateway, Auth and Storage checkouts alongside Infra. Use Linux with Go, Python 3, OpenSSL and an already built Baseveo Postgres image. With a local Docker daemon and a clean environment, run:
 
@@ -27,3 +27,11 @@ env -i HOME="$HOME" PATH="$PATH" bash compose/check-live.sh baseveo-postgres:lat
 ```
 
 This compiles vendored sources offline, generates disposable keys, binds only the gateway to a random loopback port and uses separate source, control and restore projects. It exercises active uploads, interrupted dumps and copies, restart failures, policies, sign-in and TOTP. Record the source revisions, image digest and results for each release rehearsal. Repeat on the actual candidate and a fresh host before release.
+
+For the upgrade from the previous release, the Rest, Realtime and CLI checkouts must also be present and hold its tag:
+
+```bash
+env -i HOME="$HOME" PATH="$PATH" bash compose/check-upgrade.sh baseveo-postgres:latest v0.10.0
+```
+
+This runs the previous release with its own services and CLI, applies a project migration with policies on `storage.objects` and `realtime.messages`, backs it up, then upgrades it in place as described above. It checks the owners and the guard, the files, rows, account and second factor, that the previous CLI is refused without any change, that the current CLI refuses a superuser and `baseveo_platform` and applies as `baseveo_api` without changing internal objects, and restores both backups on fresh installs.
