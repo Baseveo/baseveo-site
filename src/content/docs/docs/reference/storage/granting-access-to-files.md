@@ -5,7 +5,7 @@ prev: false
 next: false
 ---
 
-At startup, the service creates the `storage.buckets` and `storage.objects` tables. Only `service_role` creates and deletes buckets; `anon` and `authenticated` can list them. On `storage.objects`, RLS is enabled without a policy: nobody other than `service_role` accesses files until the project adds one.
+At startup, the service creates the `storage.buckets` and `storage.objects` tables. Only `service_role` creates and deletes buckets; `anon` and `authenticated` can list them. On `storage.objects`, RLS is enabled without a policy: nobody other than `service_role` accesses files until the project adds one. `CREATE POLICY` needs the table's owner, so the migrations give `storage.objects` to the owner of the database, the user of the project's migrations and Studio; `baseveo-infra` keeps that user from changing the table otherwise.
 
 `owner` is the ID of the user who uploaded the file. One folder per user in the `avatars` bucket:
 

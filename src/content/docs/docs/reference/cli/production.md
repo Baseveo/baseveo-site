@@ -21,6 +21,8 @@ baseveo db push --remote --dry-run
 baseveo db push --remote
 ```
 
-The command shows the database and the pending migrations, then asks for `yes`; `--yes` skips the question, for CI. It refuses a database without the `baseveo` schema, and a connection to another machine without `sslmode=require`, `verify-ca` or `verify-full`; prefer `verify-full`, the only one that also checks the server's name.
+The command shows the database and the pending migrations, then asks for `yes`; `--yes` skips the question, for CI. It refuses a database without the `baseveo` schema, and a connection to another machine without `sslmode=require`, `verify-ca` or `verify-full`; prefer `verify-full`, the only one that also checks the server's name. Before anything else, even with `--yes` or `--dry-run`, it refuses a superuser, a member of `baseveo_platform`, and a server that does not protect its internal objects yet: [upgrade the server](https://github.com/Baseveo/baseveo-infra#upgrading-an-existing-volume) first. A connection that you deliberately open as the superuser with another tool bypasses every protection.
+
+Releases up to v0.10.0 ran their own copy of the helpers on every remote push. On an upgraded server they are refused before applying anything; on a server that was not upgraded, they can still replace its helpers. Uninstall them from your machines and CI images once your servers are upgraded.
 
 Back up the server first: the transaction undoes a migration that fails, not one that drops the wrong column. `seed.sql` is never loaded on a server.
