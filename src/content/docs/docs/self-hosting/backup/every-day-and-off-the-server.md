@@ -22,4 +22,4 @@ then copy `backups/` off the server with your tool of choice, after the backup.
 ### What the backup does not contain
 
 - Postgres roles you created yourself, and settings made with `ALTER DATABASE` or `ALTER ROLE`: `pg_dump` saves one database, not the server. The roles Baseveo uses are recreated from `compose/.env` on restore. If you created roles, save them with `pg_dumpall --roles-only` and recreate them before restoring.
-- Caddy's certificates (`baseveo_caddy-data`): Caddy requests new ones on a new server.
+- Caddy's certificates (the `caddy-data` volume): Caddy requests new ones on a new server.
