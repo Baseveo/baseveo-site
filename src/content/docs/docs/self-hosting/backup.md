@@ -16,4 +16,4 @@ A Baseveo install keeps its data in two places that only make sense together: th
 | Uploaded files | Compose volume mounted at `/data` | `compose/backup.sh` |
 | Keys and passwords | `compose/.env` | you, once and after each change: see [Production install](/docs/self-hosting/production/#secrets) |
 
-`compose/.env` is not in the backup folder on purpose: keep it apart, in a password manager or another vault. Without it, a restored install needs a new `JWT_SIGNING_KEY`, which makes every access token already issued invalid, and loses every enrolled second factor for good (new `MFA_ENCRYPTION_KEY`).
+`compose/.env` is not in the backup folder on purpose: keep it apart, in a password manager or another vault. Without it, a restored install needs a new `JWT_SIGNING_KEY`, which makes every access token already issued invalid, and loses every enrolled second factor for good (new `MFA_ENCRYPTION_KEY`). After a [rotation of the MFA key](/docs/self-hosting/production/secrets/#rotate-the-mfa-key), keep the old key next to the backups taken before it: restoring one of them needs it back.

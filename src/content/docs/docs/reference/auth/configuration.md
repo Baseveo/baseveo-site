@@ -33,7 +33,10 @@ next: false
 | `OAUTH_<NAME>_SCOPES` | `email` | Scopes requested besides `openid`, separated by commas or spaces |
 | `EMAIL_CONFIRMATION_REQUIRED` | `true` with `SMTP_HOST`, `false` without | `true` refuses sign-in until the address is confirmed, and keeps sign-up from revealing accounts; requires `SMTP_HOST`. `false` opens a session at sign-up but answers 409 `email_taken` to a registered address |
 | `EMAIL_TEMPLATES_DIR` | empty: built-in templates | Directory of email templates, see [Email templates](../emails/#email-templates); requires `SMTP_HOST` |
-| `MFA_ENCRYPTION_KEY` | empty: second factor disabled | Base64 AES-256 key that encrypts TOTP secrets and keys the digests of recovery codes; `auth generate-mfa-key` creates one. Keep it outside the database, and do not lose it |
+| `MFA_ENCRYPTION_KEY` | empty: second factor disabled | Base64 AES-256 key that encrypts TOTP secrets and keys the digests of recovery codes, the key `legacy`; `auth generate-mfa-key` creates one. Keep it outside the database, and do not lose it |
+| `MFA_ENCRYPTION_KEYS` | empty | Other MFA keys, as `ID:key` separated by commas or new lines; an ID has 1 to 32 lowercase letters, digits, `-` or `_`. See "Rotating the MFA key" |
+| `MFA_ENCRYPTION_KEYS_FILE` | empty | File holding the value of `MFA_ENCRYPTION_KEYS`, for a secrets manager or a Docker secret; not with `MFA_ENCRYPTION_KEYS` |
+| `MFA_ENCRYPTION_KEY_ID` | the only key | ID of the key that encrypts; required with more than one key |
 | `SIGNUP_ENABLED` | `true` | `false` for an application open by invitation only: `POST /signup` answers 403 `signup_disabled`, and email codes and OAuth sign-in reach existing accounts only (an unknown address gets no email, and OAuth comes back with `error=signup_disabled`). `POST /invite` and `POST /admin/users` still create users |
 | `ANONYMOUS_SIGN_IN_ENABLED` | `false` | `true` opens `POST /anonymous`; needs `SIGNUP_ENABLED=true` |
 | `UNCONFIRMED_USER_RETENTION` | `0`: kept | How long an account that never confirmed its address nor signed in is kept, see [Cleanup](../cleanup/); at least `24h`, for example `168h` |

@@ -31,6 +31,22 @@ docker run --rm $(docker build -q ../baseveo-auth) generate-signing-key
 
 `MFA_ENCRYPTION_KEY` encrypts the secrets of TOTP second factors: `openssl rand -base64 32`, or the auth service's `generate-mfa-key`. When empty, the second factor is disabled. Losing it makes every enrolled factor unusable. `ANONYMOUS_SIGN_IN_ENABLED=true` turns on anonymous sign-in.
 
+To change the MFA key without signing anyone out, follow the auth service's rotation steps: `MFA_ENCRYPTION_KEY` is the key `legacy`, `MFA_ENCRYPTION_KEYS` lists the other keys as `ID:key`, comma separated, and `MFA_ENCRYPTION_KEY_ID` names the one that encrypts. Add the new key with `MFA_ENCRYPTION_KEY_ID=legacy` and restart auth, then set `MFA_ENCRYPTION_KEY_ID` to the new ID and restart it again, then reseal the stored secrets and see what each key still protects:
+
+```bash
+docker compose -f compose/docker-compose.yml up -d auth
+docker compose -f compose/docker-compose.yml run --rm auth mfa-keys rotate
+docker compose -f compose/docker-compose.yml run --rm auth mfa-keys status
+```
+
+`rotate` can be stopped and run again: it resumes. Recovery codes cannot be resealed, so the old key stays needed until `status` shows nothing left for it. Remove it then, but keep a copy with the backups taken before the rotation: auth refuses to start when a factor or an unused recovery code needs a key it lacks, and names the key, so a restored backup needs its keys back.
+
+To keep the keys out of `compose/.env`, for example in a file written by a secret manager, add `compose/docker-compose.mfa-keys-file.yml` to the Compose files and set `MFA_ENCRYPTION_KEYS_HOST_FILE` to the file's path, with `MFA_ENCRYPTION_KEYS` and `MFA_ENCRYPTION_KEY` empty. The file holds one `ID:key` per line, `legacy` included. Compose mounts it as it is, so it must belong to the auth user, 65532, with mode 0400:
+
+```bash
+sudo install -o 65532 -g 65532 -m 0400 /dev/stdin /etc/baseveo/mfa-encryption-keys
+```
+
 To change keys without signing anyone out: put the new key in `JWT_SIGNING_KEY`, and in `JWT_PUBLIC_KEYS` the new public key followed by the old one, separated by a comma; restart the stack; remove the old public key one access token lifetime later (15 minutes by default). Then:
 
 ```bash
