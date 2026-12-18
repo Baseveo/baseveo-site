@@ -6,7 +6,7 @@ next: false
 tableOfContents: false
 ---
 
-`compose/backup.sh` writes the database (`pg_dump`) and the storage files into one folder, `backups/<date>` by default, stopping only the storage service meanwhile so that both match. `compose/restore.sh <folder>` puts them back into a stopped stack whose volumes do not exist yet, with the `compose/.env` of the backed-up stack, then runs the users script again: a backup taken before an upgrade comes back with the current owners and guard. Schedule, off-site copies and the restore test are in the [backup guide](/docs/self-hosting/backup/).
+`compose/backup.sh` writes the database (`pg_dump`) and the storage files into one folder, `backups/<date>` by default, stopping only the storage service meanwhile so that both match. `compose/restore.sh <folder>` puts them back into a stopped stack whose volumes do not exist yet, with the `compose/.env` of the backed-up stack and every MFA key in use when it was taken, then runs the users script again: a backup taken before an upgrade comes back with the current owners and guard. Schedule, off-site copies and the restore test are in the [backup guide](/docs/self-hosting/backup/).
 
 Use Linux with Bash, jq, flock, cmp and sha256sum. Run both scripts from the same directory with the same Docker context, exported `COMPOSE_FILE` and active profiles as the stack. Without that export they use `compose/docker-compose.yml`. Compose resolves the project (including `COMPOSE_PROJECT_NAME` in `compose/.env` or the shell) and any volume name overrides. Keep the configuration fixed and run one operation at a time.
 
