@@ -31,6 +31,22 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: shellcheck public/install.sh
       - run: pnpm test
       - run: pnpm sync
       - run: pnpm check
+
+  # The script that visitors run, against the latest release.
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sh < public/install.sh
+      - run: '"$HOME/.local/bin/baseveo" --version'
