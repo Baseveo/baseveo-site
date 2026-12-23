@@ -15,7 +15,7 @@ Docker opens the ports it publishes in the firewall by itself, bypassing tools s
 
 ## Get the release
 
-Use the Infra tag named in the [CLI release](https://github.com/Baseveo/baseveo-cli/releases) or in your private pilot instructions. You need Git and permission to read the release and its images. For private images, sign in to GHCR with your own package read access first. Run the following in Bash. Enter an actual version, including the leading `v`.
+Use the Infra tag named in the [CLI release](https://github.com/Baseveo/baseveo-cli/releases). You need Git. The images are public: no registry login is needed. Run the following in Bash. Enter an actual version, including the leading `v`.
 
 ```bash
 set -e

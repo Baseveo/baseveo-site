@@ -12,8 +12,6 @@ Download the binary for your system from the [`baseveo-cli` releases](https://gi
 sha256sum --check --ignore-missing SHA256SUMS
 ```
 
-During the private preview, use the CLI binary and checksum supplied with your project.
-
 ## Start a project
 
 Replace `my-app` with the directory of your application, initialize the project and start the local stack.
@@ -50,7 +48,7 @@ baseveo gen types -o src/database.ts   # zod schemas and types of your tables
 
 ## Call it from your app
 
-From the root of your TypeScript application, install the SDK and the Zod dependency imported by the generated types. For a private preview, verify the supplied SDK tarball against the pilot checksum and use `npm install ./baseveo-sdk.tgz zod` with its actual local filename instead of the public command.
+From the root of your TypeScript application, install the SDK and the Zod dependency imported by the generated types. During the public alpha the SDK is not on npm yet: build the archive as the [SDK's README](https://github.com/Baseveo/baseveo-js#getting-started) says, and install that file instead of `@baseveo/baseveo-js`.
 
 ```bash
 npm install @baseveo/baseveo-js zod

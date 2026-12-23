@@ -6,7 +6,7 @@
  * When the repositories open, set `repositoriesOpen` to true and list them in
  * `publicRepositories`, in the same change.
  */
-export const repositoriesOpen = false;
+export const repositoriesOpen = true;
 
 /** Whether baseveo.com serves /docs. Keep deploy/Caddyfile and the /docs check of deploy.yml in step with it. */
 export const documentationOnline = true;
@@ -16,7 +16,21 @@ export const documentationOnline = true;
  * any other Baseveo repository, and to the organization page while this list is empty, are
  * rendered disabled.
  */
-export const publicRepositories: readonly string[] = [];
+export const publicRepositories: readonly string[] = [
+  '.github',
+  'baseveo-auth',
+  'baseveo-cli',
+  'baseveo-gateway',
+  'baseveo-go',
+  'baseveo-infra',
+  'baseveo-js',
+  'baseveo-meta',
+  'baseveo-realtime',
+  'baseveo-rest',
+  'baseveo-site',
+  'baseveo-storage',
+  'baseveo-studio',
+];
 
 /** Links of the home page, set to their target once the repositories are open. */
 export const links = {

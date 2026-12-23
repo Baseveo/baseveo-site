@@ -34,7 +34,8 @@ export const sdk: Reference = {
       lesson('writes', 'Upserts and returning rows', 'Writes', 'Handle conflicts or skip returning rows after a write.', ['tables', 'rest/insert-rows']),
       lesson('validation', 'Validate rows with Zod', 'Validation', 'Check the shape of the rows returned by a query.', ['generated-types', 'cli/gen-types']),
       lesson('functions', 'Call functions', 'Functions', 'Call a Postgres function by name or use a generated definition.', ['generated-types', 'rest/call-function']),
-      lesson('generated-types', 'Generate types', 'Generated types', 'Use the CLI to generate types for your database.', ['cli/gen-types', 'validation']),
+      lesson('generated-types', 'Generate types', 'Generated types', 'Use the CLI to generate types for your database.', ['cli/gen-types', 'validation', 'numbers']),
+      lesson('numbers', 'Exact numbers', 'Numbers', 'Read and send numeric and bigint values as strings, without losing digits.', ['generated-types', 'tables']),
     ] },
     { title: 'Storage', entries: [
       lesson('files', 'Work with files', 'Files', 'Upload, read and organize files in a bucket.', ['signed-urls', 'buckets', 'storage/upload']),
