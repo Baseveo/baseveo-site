@@ -48,7 +48,7 @@ baseveo gen types -o src/database.ts   # zod schemas and types of your tables
 
 ## Call it from your app
 
-From the root of your TypeScript application, install the SDK and the Zod dependency imported by the generated types. During the public alpha the SDK is not on npm yet: build the archive as the [SDK's README](https://github.com/Baseveo/baseveo-js#getting-started) says, and install that file instead of `@baseveo/baseveo-js`.
+From the root of your TypeScript application, install the SDK and the Zod dependency imported by the generated types.
 
 ```bash
 npm install @baseveo/baseveo-js zod
