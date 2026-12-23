@@ -118,6 +118,7 @@ const questions = [
         <a href="#sdk">Developers</a>
         <a href="#hosting">Hosting</a>
         <a href="#questions">FAQ</a>
+        {repositoriesOpen && <a href={links.github}>GitHub</a>}
       </nav>
       <div class="tools">
         <button type="button" class="theme" aria-label="Night mode" title="Night mode" hidden>
@@ -285,6 +286,7 @@ const questions = [
           <a href="#studio">Playground</a>
           <a href="#hosting">Hosting options</a>
           <a href="#questions">FAQ</a>
+          {repositoriesOpen && <a href={links.github}>GitHub</a>}
           <a href={links.license}>Apache-2.0 license</a>
         </div>
       </div>
