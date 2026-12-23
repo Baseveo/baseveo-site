@@ -69,6 +69,7 @@ export const cli: Reference = {
       command('db dump', ['seed-file-and-dump', 'migration-new']),
     ] },
     { title: 'TypeScript', entries: [command('gen types', ['types-for-the-sdk', 'js-sdk/generated-types'])] },
+    { title: 'About the CLI', entries: [command('licenses', ['installing'])] },
   ],
   topics: {
     installing: 'Installing', 'starting-a-project': 'Starting a project', commands: 'Commands',
