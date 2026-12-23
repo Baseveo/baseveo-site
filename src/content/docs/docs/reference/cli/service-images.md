@@ -11,7 +11,7 @@ tableOfContents: false
 To run the services from a source folder instead of the published images, `--source` builds them from a folder that contains the `baseveo-gateway`, `baseveo-auth`, `baseveo-rest`, `baseveo-realtime`, `baseveo-storage`, `baseveo-meta` and `baseveo-studio` repos, at the tag of the CLI's version (a CLI and services of different versions may not start together):
 
 ```bash
-version=v0.10.0   # the version of your CLI
+version=v0.11.0   # the version of your CLI
 mkdir -p ~/code/baseveo && cd ~/code/baseveo
 for name in gateway auth rest realtime storage meta studio; do
   git clone --branch "$version" https://github.com/Baseveo/baseveo-$name.git
