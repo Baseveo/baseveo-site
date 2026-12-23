@@ -44,5 +44,6 @@ export const links = {
   storage: '/docs/reference/storage/',
   cli: '/docs/reference/cli/',
   sdk: '/docs/reference/js-sdk/',
+  github: 'https://github.com/Baseveo',
   license: 'https://www.apache.org/licenses/LICENSE-2.0',
 } as const;
