@@ -247,7 +247,7 @@ export const references: Record<string, Reference> = {
     title: 'Gateway', intro: 'Find the public URL of each service, check availability and understand how the gateway handles identity and rate limits.',
     quick: ['routes', 'health', 'errors'],
     topics: {
-      routes: 'Routes', 'what-each-request-goes-through': 'What each request goes through', ...settings,
+      routes: 'Routes', profiles: 'Profiles', 'what-each-request-goes-through': 'What each request goes through', ...settings,
       'behind-a-reverse-proxy': 'Behind a reverse proxy', running: 'Running', 'known-limitations': 'Known limitations',
     },
     groups: [{ title: 'Health checks', entries: [

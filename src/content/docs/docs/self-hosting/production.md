@@ -10,4 +10,6 @@ guideSteps: [{"title":"What you need","slug":"what-you-need","anchors":[]},{"tit
 
 This guide runs the whole stack on one Linux server with Docker Compose, the same stack as [Docker Compose](/docs/self-hosting/docker-compose/), plus Caddy in front of it for HTTPS. Any provider works: a virtual server, a dedicated one, or a machine of your own.
 
+To run only sign-in in front of your own backend, see [Auth only](/docs/self-hosting/auth-only/).
+
 Each service runs as one instance, on one server: there is no failover. Plan for short interruptions during upgrades, and keep [backups](/docs/self-hosting/backup/).

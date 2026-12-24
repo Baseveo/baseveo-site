@@ -13,7 +13,7 @@ docker compose ps
 docker compose logs --since 1h rest
 ```
 
-`docker compose ps` shows each service's state: a service that keeps restarting has crashed, and its logs say why. Postgres alone has a health check, shown as `healthy` or `unhealthy`.
+`docker compose ps` shows each service's state: a service that keeps restarting has crashed, and its logs say why. A service that lost what it needs, such as the database, is shown as `unhealthy`, and becomes `healthy` again by itself once it is back.
 
 Every response that goes through the gateway carries an `X-Request-Id` header. The gateway passes the same ID to the service, and every line the service logs about that request, an error for example, carries it as `request_id=` followed by the ID. When a client reports a failure, ask for the header and search every service's logs for it:
 

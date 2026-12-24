@@ -2,6 +2,8 @@
 
 This guide runs the whole stack on one Linux server with Docker Compose, the same stack as [Docker Compose](/docs/self-hosting/docker-compose/), plus Caddy in front of it for HTTPS. Any provider works: a virtual server, a dedicated one, or a machine of your own.
 
+To run only sign-in in front of your own backend, see [Auth only](/docs/self-hosting/auth-only/).
+
 Each service runs as one instance, on one server: there is no failover. Plan for short interruptions during upgrades, and keep [backups](/docs/self-hosting/backup/).
 
 ## What you need
@@ -216,13 +218,13 @@ Run the commands from the Infra checkout with the [release exports](#get-the-rel
 
 ```bash
 docker compose config --quiet
-docker compose pull gateway auth rest realtime storage meta studio caddy
+docker compose pull --ignore-buildable
 docker compose build postgres
-docker compose up -d --no-build
+docker compose up -d --no-build --wait
 docker compose ps
 ```
 
-Check the application image digests against the release manifest. Every service should be `running`. Then run the Auth health check from any machine with your anon key.
+Check the application image digests against the release manifest. `up --wait` returns once every service can serve requests, and each one should be `healthy`. `caddy` has no health check, and `database-users` has ended: it only prepares the database users. Then run the Auth health check from any machine with your anon key.
 
 ```bash
 curl -s https://api.example.com/auth/v1/healthz -H "apikey: $ANON_KEY"
@@ -262,7 +264,7 @@ curl -s https://api.example.com/rest/v1/healthz -H "apikey: $ANON_KEY"
 {"service":"rest","status":"ok","version":"v1.0.0"}
 ```
 
-A probe only says that the service's process answers. It does not touch the database: with Postgres stopped, every probe still answers 200 while every read fails.
+A probe only says that the service's process answers. It does not touch the database: with Postgres stopped, every probe still answers 200 while every read fails. `/readyz` in place of `/healthz` says whether the service can serve requests now: it answers 503 while the database is down. Watch it too if you want an alert for such an outage.
 
 ## A read through the API
 
@@ -336,7 +338,7 @@ docker compose ps
 docker compose logs --since 1h rest
 ```
 
-`docker compose ps` shows each service's state: a service that keeps restarting has crashed, and its logs say why. Postgres alone has a health check, shown as `healthy` or `unhealthy`.
+`docker compose ps` shows each service's state: a service that keeps restarting has crashed, and its logs say why. A service that lost what it needs, such as the database, is shown as `unhealthy`, and becomes `healthy` again by itself once it is back.
 
 Every response that goes through the gateway carries an `X-Request-Id` header. The gateway passes the same ID to the service, and every line the service logs about that request, an error for example, carries it as `request_id=` followed by the ID. When a client reports a failure, ask for the header and search every service's logs for it:
 

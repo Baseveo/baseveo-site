@@ -6,13 +6,15 @@ next: false
 tableOfContents: false
 ---
 
-No service connects as a superuser. On first start, on an empty volume, `compose/postgres/initdb/10-baseveo-users.sh` creates the `anon`, `authenticated` and `service_role` roles, then five users:
+No service connects as a superuser. On an empty volume and on every start (`database-users`), `compose/postgres/initdb/10-baseveo-users.sh` creates the `anon`, `authenticated` and `service_role` roles, then five users:
 
 - `baseveo_authenticator` (requests of rest, storage and realtime): `NOINHERIT`, a member of `anon`, `authenticated` and `service_role` only, owning nothing. Each request switches from it to the caller's role, so a `RESET ROLE` in a project's policy or function returns to it, and never to the owner of the project's tables. The three services check these attributes at start-up and refuse to serve otherwise.
 - `baseveo_platform` (migrations of rest and storage, and storage's own queries): owner of the internal schemas `baseveo`, `rest`, `storage` and `realtime`, of the `baseveo.*` helpers that policies call, and of the services' own tables. It is a member of `baseveo_api`, and `baseveo_realtime` is its only member.
 - `baseveo_api` (meta, the project's migrations with `baseveo db push --remote`): owner of the database, and therefore of the `public` schema and of what Studio creates there. Studio's SQL editor acts as this user: it reads neither the `auth` schema nor the server's files, and runs no programs. It also owns the two tables projects write policies on, `storage.objects` and `realtime.messages`, and the `baseveo_realtime` publication, since `CREATE POLICY` and `ALTER PUBLICATION ... ADD TABLE` need their owner. It is never a member of `baseveo_platform`.
 - `baseveo_auth` (auth): owner of the `auth` schema only.
 - `baseveo_realtime` (migrations and change stream of realtime): acts as `baseveo_platform`, with the additional `REPLICATION` attribute that logical replication requires.
+
+Every profile has the five users, with the same rights, but only those of its services can log in: `baseveo_auth` in all of them, `baseveo_realtime` in `backend` and `full`, the three others from `api` up. So in the `auth` profile, `baseveo db push --remote` cannot connect.
 
 The `baseveo` superuser (`POSTGRES_PASSWORD`) is only used by this script and for administration.
 
@@ -26,14 +28,13 @@ These protections do not apply to a superuser: never use `POSTGRES_PASSWORD` for
 
 ### Upgrading an existing volume
 
-On an existing volume, Postgres does not rerun its initialization scripts. Every upgrade that adds a user or changes their rights says so in its release notes: then add the missing passwords to `compose/.env` (`PLATFORM_DB_PASSWORD` for a volume created before `baseveo_platform`, generated as above), and, with the new release's Compose files and the stack stopped except Postgres:
+The `database-users` service runs the script on every start, before the services connect. An upgrade that adds a user says so in its release notes: add the missing passwords to `compose/.env` (`PLATFORM_DB_PASSWORD` for a volume created before `baseveo_platform`, generated as above), then, with the new release's Compose files:
 
 ```bash
-docker compose -f compose/docker-compose.yml up -d postgres
-docker compose -f compose/docker-compose.yml exec postgres bash /docker-entrypoint-initdb.d/10-baseveo-users.sh
-docker compose -f compose/docker-compose.yml up --build -d
+docker compose -f compose/docker-compose.yml down
+docker compose -f compose/docker-compose.yml up --build -d --wait
 ```
 
-The script creates the missing users, sets every password from `compose/.env`, transfers the superuser's objects to the service users and the internal schemas to `baseveo_platform`, keeping the privileges already granted and the project's policies, and installs the guard. Extension objects stay with their owner. Run it before starting the new services: they connect as `baseveo_platform` and fail until it exists. It can safely be run again, for example to replace a password after editing it in `compose/.env`: then restart the services that use it (`docker compose up -d`) so that they reconnect with the new value.
+The script creates the missing users, sets every password from `compose/.env`, transfers the superuser's objects to the service users and the internal schemas to `baseveo_platform`, keeping the privileges already granted and the project's policies, and installs the guard. Extension objects stay with their owner. It can safely be run again: to replace a password, edit it in `compose/.env` and run `docker compose up -d`, which runs the script and recreates the services that use it.
 
 Replace `BASEVEO_DB_URL` in the CI or shell that runs `baseveo db push --remote` if it used the superuser: only `baseveo_api` is accepted. Uninstall older `baseveo` binaries from developer machines and CI images after the upgrade. They cannot change the internal objects of an upgraded server, but they cannot push to it either.

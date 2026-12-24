@@ -8,7 +8,7 @@ tableOfContents: false
 toolPage: {"examples":[{"language":"ts","code":"const { error } = await client.from('todos').select('titel');\nif (error?.details.reason === 'unknown_column') {\n  console.log(`unknown column, did you mean ${error.details.suggestion}?`);\n}"},{"language":"ts","code":"const { data, error } = await baseveo.from('todos').select();\nif (error) {\n  console.error(error.code, error.message);\n}"}]}
 ---
 
-Each call returns `{ data, error }`, never both. Server or network errors do not throw: `error` is a `BaseveoError` with `status` (0 without a response), `code` (`invalid_grant`, `permission_denied`, `network_error`…), `message`, `details` and `requestId`.
+Each call returns `{ data, error }`, never both. Server or network errors do not throw: `error` is a `BaseveoError` with `status` (0 without a response), `code` (`invalid_grant`, `permission_denied`, `network_error`, `timeout`…), `message`, `details` and `requestId`.
 
 `requestId` is the ID the gateway gave the request (`X-Request-Id`); it finds the request in the logs, to attach to an `internal_error` report. It is absent when no response arrived.
 

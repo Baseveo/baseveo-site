@@ -208,6 +208,7 @@ export const groups: { title: string; entries: Operation[] }[] = [
       { route: 'GET /settings', slug: 'settings', title: 'Get settings', summary: 'Check which sign-in methods are available.', topic: 'configuration', sample: 'getSettings' },
       { route: 'GET /.well-known/jwks.json', slug: 'public-keys', title: 'Get public keys', summary: 'Retrieve the public keys used to verify access tokens.', topic: 'sessions' },
       { route: 'GET /healthz', slug: 'health', title: 'Check service health', summary: 'Check that Auth is running through the gateway.', topic: 'running' },
+      { route: 'GET /readyz', slug: 'ready', title: 'Check readiness', summary: 'Check that Auth can serve requests now, database included.', topic: 'readiness' },
     ],
   },
 ];
@@ -226,4 +227,5 @@ export const topics = {
   configuration: 'Configuration',
   cleanup: 'Cleanup',
   running: 'Running',
+  readiness: 'Readiness',
 } as const;

@@ -14,7 +14,7 @@ const groups = home ? [
   { title: 'API reference', pages: Object.entries(references).filter(([name]) => !['cli','js-sdk'].includes(name)).map(([name, item]) => [item.title, 'reference/' + name]) },
   { title: 'Run your server', pages: guides.slice(1).map(guide => [guide.title, guide.path]) },
 ] : [
-  { title: 'Configure', pages: [['Domain and HTTPS', 'production/domain-and-https'], ['Email', 'production/email'], ['Studio access', 'production/studio-and-its-password']] },
+  { title: 'Configure', pages: [['Choose the services', 'auth-only/choose-the-services'], ['Domain and HTTPS', 'production/domain-and-https'], ['Email', 'production/email'], ['Studio access', 'production/studio-and-its-password']] },
   { title: 'Operate', pages: [['Health probes', 'production/health-probes'], ['Migrations over SSH', 'docker-compose/migrations-over-ssh'], ['Restore a backup', 'backup/restore']] },
 ];
 ---

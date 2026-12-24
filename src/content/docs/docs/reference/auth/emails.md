@@ -23,7 +23,32 @@ When SMTP is configured, confirmation is mandatory unless `EMAIL_CONFIRMATION_RE
 
 Without mandatory confirmation, either because SMTP is not configured or because `EMAIL_CONFIRMATION_REQUIRED=false`, `POST /signup` answers 409 `email_taken` to an address that is already registered, and the service logs a warning at startup. An identical response in both cases is impossible: a successful sign-up opens a session, which cannot be handed out for an existing account, and without an email nothing else can tell the owner of the address apart from someone else. GoTrue does the same. The gateway's rate limit then only slows enumeration; set up SMTP and keep confirmation mandatory in production.
 
-Emails are sent in the background, after the response: a sending failure shows up in the service's logs, not in the response.
+## Email delivery
+
+A successful response means the email is stored in the database (`auth.email_deliveries`), not that it has arrived. Each instance then sends the waiting emails over at most `EMAIL_CONCURRENCY` connections at once:
+
+| Outcome of an attempt | What happens |
+| --- | --- |
+| The server takes the email | `sent` |
+| The server cannot be reached, refuses the credentials, does not offer STARTTLS, or answers 4xx | Tried again after 10 s, 30 s, 1 min, 2 min, 5 min, 15 min, then every 30 min, until the link of the email expires: `expired` |
+| The server refuses the sender, the recipient or the content (5xx) | `failed`, not tried again |
+| The whole email was handed over but the reply was lost, or the service was killed meanwhile | Tried once more, with the same `Message-ID`; if that outcome is lost too, `uncertain` |
+
+**An email can therefore arrive twice**, with the same link: when the server's last reply is lost, nothing tells whether it took the email. An email whose link was used, replaced by a newer one, cancelled or expired is never sent, nor is the email of a deleted account. A notice, which has no link, is worth sending for 24 hours.
+
+**Full queue.** Once `EMAIL_QUEUE_LIMIT` emails are waiting, all instances together, requests that send one answer 503 `email_queue_full` with `Retry-After`, for any address, before anything is looked up or changed: the answer reveals no account, and earlier links keep working. Concurrent requests can go slightly beyond the limit. Sign-up goes on without its email when confirmation is not mandatory; `POST /resend` sends it later.
+
+**Restart.** On shutdown the service starts no new attempt, gives those in progress 5 seconds, and leaves the rest in the database for the next start. An attempt whose process was killed is taken again 2 minutes later.
+
+**Confidentiality.** The recipient, subject and content are encrypted (AES-256-GCM) with a key derived from `JWT_SIGNING_KEY`, and erased as soon as the email is sent or given up. After a change of `JWT_SIGNING_KEY`, the few emails still waiting under the old key are not sent, and their users ask for a new one; to avoid it, wait until `auth emails status` shows nothing waiting. The rest of the row (account ID, kind, status, dates, reason) is deleted after 24 hours, see [Cleanup](../cleanup/). Logs name an email by its ID and kind, with a reason such as `smtp_recipient: reply 550`, never by its recipient, subject or content.
+
+**Watching it.** `auth emails status` counts the emails by status and gives the age of the oldest one waiting. In the logs, alert on:
+
+- `emails are waiting`: logged every minute while the oldest email has waited for more than 5 minutes, or the queue is 80% full. The mail server is unavailable or too slow: see the reasons of `email not sent yet`, and raise `EMAIL_CONCURRENCY` if the server accepts more connections;
+- `email not sent`: a refusal, or an outcome lost twice;
+- `emails ended without being sent`: links expired before the server took their email.
+
+Nothing needs to be done once the server is back: the waiting emails go out by themselves, at their next attempt.
 
 ## Email templates
 
