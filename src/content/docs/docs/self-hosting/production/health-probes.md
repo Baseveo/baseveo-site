@@ -19,4 +19,4 @@ Give the uptime checker these URLs, with `api.example.com` replaced by your `BAS
 
 The anon key is public, it already ships in your applications, so the uptime checker may hold it. Each probe answers 200 with the service's name, status and version:
 
-A probe only says that the service's process answers. It does not touch the database: with Postgres stopped, every probe still answers 200 while every read fails.
+A probe only says that the service's process answers. It does not touch the database: with Postgres stopped, every probe still answers 200 while every read fails. `/readyz` in place of `/healthz` says whether the service can serve requests now: it answers 503 while the database is down. Watch it too if you want an alert for such an outage.

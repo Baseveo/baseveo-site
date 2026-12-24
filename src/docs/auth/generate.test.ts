@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readRoutes } from './generate.ts';
+import { readRoutes, responseList } from './generate.ts';
 
 const header = '| Method and route | Body | Response |\n| --- | --- | --- |\n';
 
@@ -28,4 +28,9 @@ test('duplicate routes cannot overwrite an existing operation', () => {
 
 test('a malformed route fails generation instead of silently vanishing', () => {
   assert.throws(() => readRoutes(header + '| POST /signup | | 201 |'), /Invalid Auth route/);
+});
+
+test('a response that tells a state keeps one line per status', () => {
+  assert.equal(responseList('Whether it is ready: 200, or 503 when it is not'), '- `200` when it is ready\n- `503` when it is not');
+  assert.equal(responseList('201 and a session; 409 when the address is taken'), '- `201` a session\n- `409` when the address is taken');
 });

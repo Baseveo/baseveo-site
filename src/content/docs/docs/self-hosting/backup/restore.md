@@ -12,7 +12,7 @@ tableOfContents: false
 2. **Prepare the images** without starting the application. Check the Docker context and directory. The target must have no project containers or existing data volumes. Run the read-only check and compare the project and both volume names with your intended destination. An exported `COMPOSE_PROJECT_NAME` overrides the value in `compose/.env`, and an explicit volume name can be independent of the project. Avoid printing the full Compose configuration because it contains secrets.
    ```bash
    compose/restore.sh --check backups/20261210T030000Z
-   docker compose pull gateway auth rest realtime storage meta studio caddy
+   docker compose pull --ignore-buildable
    docker compose build postgres
    ```
 3. **Restore:**

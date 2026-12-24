@@ -19,13 +19,15 @@ export BASEVEO_VERSION
 test "$BASEVEO_VERSION" = "$target"
 ```
 
+**From v0.11.1 or earlier**, add `COMPOSE_PROFILES=full` to `compose/.env`: Compose refuses to run until it is there. It keeps every service of your install; the smaller sets are in [Auth only](/docs/self-hosting/auth-only/choose-the-services/).
+
 After reviewing your local settings, run:
 
 ```bash
 docker compose config --quiet
-docker compose pull gateway auth rest realtime storage meta studio caddy
+docker compose pull --ignore-buildable
 docker compose build postgres
-docker compose up -d --no-build
+docker compose up -d --no-build --wait
 docker compose ps
 ```
 

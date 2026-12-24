@@ -8,7 +8,7 @@ next: false
 | Variable | Default | Role |
 | --- | --- | --- |
 | `DATABASE_URL` | required | Postgres; the service creates and migrates the `auth` schema at startup |
-| `GATEWAY_SECRET` | required | The service's own secret, which the gateway sends in `X-Baseveo-Gateway-Secret`; at least 32 bytes. Without it, every route except `/healthz` answers 401 |
+| `GATEWAY_SECRET` | required | The service's own secret, which the gateway sends in `X-Baseveo-Gateway-Secret`; at least 32 bytes. Without it, every route except `/healthz` and `/readyz` answers 401 |
 | `JWT_SIGNING_KEY` | required | Private key that signs access tokens; only this service holds it. `auth generate-signing-key` creates one |
 | `JWT_PUBLIC_KEYS` | empty | Other public keys still accepted, comma-separated, for example the old key during a rotation |
 | `JWT_ISSUER` | `baseveo-auth` | `iss` claim |
@@ -16,7 +16,7 @@ next: false
 | `REFRESH_TOKEN_LIFETIME` | `720h` | Refresh token lifetime |
 | `SMTP_HOST` | empty: emails disabled | SMTP server |
 | `SMTP_PORT` | `587` | `465` for TLS from the start of the connection; otherwise STARTTLS, which the server must offer (see `SMTP_REQUIRE_TLS`) |
-| `SMTP_REQUIRE_TLS` | `true` | `true` refuses to send to a server that does not offer STARTTLS on a port other than 465: the email is not sent and the failure is logged with the reason `starttls_not_offered`. `false` sends in clear to such a server, only for a local test server such as Mailpit (see [Running](../running/)); the service logs a warning at startup when `SMTP_HOST` is then neither `localhost` nor a loopback address |
+| `SMTP_REQUIRE_TLS` | `true` | `true` refuses to send to a server that does not offer STARTTLS on a port other than 465: the email waits and is tried again (see "Email delivery"), and the failure is logged with the reason `starttls_not_offered`. `false` sends in clear to such a server, only for a local test server such as Mailpit (see [Running](../running/)); the service logs a warning at startup when `SMTP_HOST` is then neither `localhost` nor a loopback address |
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | empty | SMTP credentials, only sent over an encrypted connection (or to localhost) |
 | `SMTP_SENDER` | required with `SMTP_HOST` | Sender, for example `Baseveo <no-reply@example.com>` |
 | `SITE_URL` | required with `SMTP_HOST` or an OAuth provider | Application page opened by links, and default return after OAuth, in http or https |
@@ -33,6 +33,8 @@ next: false
 | `OAUTH_<NAME>_SCOPES` | `email` | Scopes requested besides `openid`, separated by commas or spaces |
 | `EMAIL_CONFIRMATION_REQUIRED` | `true` with `SMTP_HOST`, `false` without | `true` refuses sign-in until the address is confirmed, and keeps sign-up from revealing accounts; requires `SMTP_HOST`. `false` opens a session at sign-up but answers 409 `email_taken` to a registered address |
 | `EMAIL_TEMPLATES_DIR` | empty: built-in templates | Directory of email templates, see [Email templates](../emails/#email-templates); requires `SMTP_HOST` |
+| `EMAIL_QUEUE_LIMIT` | `10000` | Emails that may wait, all instances together, before requests that send one answer 503 `email_queue_full`; from 1 to 1000000. See "Email delivery" |
+| `EMAIL_CONCURRENCY` | `4` | SMTP connections an instance opens at once, from 1 to 100; stay under what the mail server allows |
 | `MFA_ENCRYPTION_KEY` | empty: second factor disabled | Base64 AES-256 key that encrypts TOTP secrets and keys the digests of recovery codes, the key `legacy`; `auth generate-mfa-key` creates one. Keep it outside the database, and do not lose it |
 | `MFA_ENCRYPTION_KEYS` | empty | Other MFA keys, as `ID:key` separated by commas or new lines; an ID has 1 to 32 lowercase letters, digits, `-` or `_`. See "Rotating the MFA key" |
 | `MFA_ENCRYPTION_KEYS_FILE` | empty | File holding the value of `MFA_ENCRYPTION_KEYS`, for a secrets manager or a Docker secret; not with `MFA_ENCRYPTION_KEYS` |

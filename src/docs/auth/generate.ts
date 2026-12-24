@@ -9,7 +9,7 @@ function linkTopics(text: string) {
   return text.replace(/see "([^"]+)"/gi, (original, heading: string) => {
     const target = topicLinks.get(heading);
     return target ? original.slice(0, 4) + '[' + heading + '](../' + target + ')' : original;
-  });
+  }).replace(/\]\(#([a-z-]+)\)/g, (original, slug: string) => slug in topics ? '](../' + slug + '/)' : original);
 }
 
 // Keep provider credentials with the sign-in flow, sourced from the configuration table.
@@ -38,6 +38,12 @@ function errorSections(text: string) {
     .replace('Password rules follow', '## Password requirements\n\nPassword rules follow')
     .replace('Other values of `error`', '## Other errors\n\nOther values of `error`')
     .replace('Password sign-in accepts', '## Sign-in limits\n\nPassword sign-in accepts');
+}
+
+/** One line per status. A row may also ask what the route tells: "Whether it is ready: 200, or 503 when it is not". */
+export function responseList(response: string) {
+  return response.replace(/^Whether (.+?): 200, or (?=[45]\d\d )/, '200 when $1; ')
+    .replace(/(^|; )([2-5]\d\d)\b(?: and |; |, | )?/g, '\n- `$2` ').trim();
 }
 
 const operations = groups.flatMap(group => group.entries);
@@ -111,7 +117,7 @@ export function authPages(markdown: string) {
     for (const error of operation.errors ?? []) {
       if (!sections.get('Errors')?.includes('`' + error + '`')) throw new Error(`Unknown Auth error: ${error}`);
     }
-    const statuses = response.replace(/(^|; )([2-5]\d\d)\b(?: and |; |, | )?/g, '\n- `$2` ').trim();
+    const statuses = responseList(response);
     if (!statuses.startsWith('- ')) throw new Error(`Missing status for ${operation.route}`);
     const notes = input.split('; ').slice(1).join('; ');
     add(operation.slug, operation.title, (notes ? notes + '\n\n' : '') + '## Responses\n\n' + statuses, {
