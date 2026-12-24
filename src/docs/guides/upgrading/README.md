@@ -59,11 +59,11 @@ Allow for service interruptions. Check each service and Studio. A single service
 
 ## Upgrade a CLI project
 
-On a development machine, the CLI runs the images of its own version. Stop the stack, [install the new CLI](/docs/guides/getting-started/install-the-cli/) and start it again.
+On a development machine, the CLI runs the images of its own version. Read the release notes, stop the stack, install the new CLI and start the stack again. This script is for macOS and Linux; on Windows, [download the new binary](/docs/guides/getting-started/install-the-cli/).
 
 ```bash
 baseveo stop
-# install the new baseveo binary, see Getting started
+curl -fsSL https://baseveo.com/install.sh | sh
 baseveo start   # pulls the images of the new version; migrations run at startup
 ```
 
