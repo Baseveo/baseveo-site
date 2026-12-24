@@ -14,7 +14,13 @@ curl -fsSL https://baseveo.com/install.sh | sh
 
 Set `BASEVEO_VERSION` for another version than the latest, and `BASEVEO_INSTALL_DIR` for another folder. You can [read the script](https://baseveo.com/install.sh) first.
 
-On Windows, or to install it by hand, download the binary for your system from the [`baseveo-cli` releases](https://github.com/Baseveo/baseveo-cli/releases), check it against `SHA256SUMS`, and put it on your `PATH` as `baseveo`.
+On Windows, or to give everyone on a JavaScript project the same version, install the CLI from npm in your project, with Node 22 or later. Then write `npx baseveo` where this guide writes `baseveo`.
+
+```bash
+npm install --save-dev @baseveo/cli
+```
+
+To install it by hand, download the binary for your system from the [`baseveo-cli` releases](https://github.com/Baseveo/baseveo-cli/releases), check it against `SHA256SUMS`, and put it on your `PATH` as `baseveo`.
 
 ## Start a project
 

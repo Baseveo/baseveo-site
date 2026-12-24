@@ -10,7 +10,7 @@ const examples: Record<string, string[]> = {
   'upgrade-a-cli-project': ['Restart with the new CLI'],
   'stopping': ['Stop the stack'],
   'run-the-released-images-on-a-server': ['Run released images'],
-  'install-the-cli': ['Install the latest version'],
+  'install-the-cli': ['Install the latest version', 'Or add it to your project'],
   'start-a-project': ['Create the project'],
   'create-a-table': ['Create a migration', 'Define the table and policy', 'Apply and generate types'],
   'call-it-from-your-app': ['Install dependencies', 'Query your table'],
