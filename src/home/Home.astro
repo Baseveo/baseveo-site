@@ -23,6 +23,11 @@ const year = new Date().getFullYear();
 
 const steps = [
   {
+    title: 'Install the CLI',
+    command: 'curl -fsSL https://baseveo.com/install.sh | sh',
+    text: 'On macOS and Linux, with Docker already installed. The guide covers Windows.',
+  },
+  {
     title: 'Start a local stack',
     command: 'baseveo init && baseveo start',
     text: 'Postgres and every service on your machine, one stack per project.',
@@ -70,7 +75,7 @@ const questions = [
   {
     question: 'Will my app break when I upgrade?',
     answer:
-      'Within a major version, the HTTP APIs under /v1, the SQL your policies use and the environment variables stay compatible.',
+      'Before 1.0, a new version can: Baseveo is in public alpha, and the release notes list every breaking change. From 1.0, the HTTP APIs under /v1, the SQL your policies use and the environment variables stay compatible within a major version.',
   },
   {
     question: 'When does Baseveo Cloud open?',
@@ -174,6 +179,7 @@ const questions = [
         <div class="heading">
           <span class="eyebrow">JavaScript SDK</span>
           <h2>From SQL to TypeScript.</h2>
+          <p class="install"><code>npm install @baseveo/baseveo-js</code></p>
         </div>
         <SdkTabs />
         </div>
@@ -729,6 +735,12 @@ const questions = [
     color: var(--ink-soft);
     font-size: 18px;
   }
+  .install code {
+    font: 15px/1.6 var(--mono);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+  }
+  .install code::before { content: '$ '; color: var(--green-text); }
   .eyebrow {
     font-family: var(--mono);
     font-size: 13px;
@@ -777,7 +789,7 @@ const questions = [
   .steps { list-style: none; margin: 0; padding: 14px; }
   .steps button {
     display: grid;
-    grid-template-columns: 38% minmax(0,1fr); gap:8px;
+    grid-template-columns: 28% minmax(0,1fr); gap:8px;
     align-items: center;
     width: 100%;
     border: 0;
