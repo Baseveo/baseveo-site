@@ -16,9 +16,10 @@ Error format: `{"error", "message"}`, plus optional fields that only appear when
 | `row_too_large` | 400 | a single row is over 64 MB, more than the service holds in memory; the request was stopped |
 | `query_cancelled` | 499 | the client closed its request: Postgres stops the script at once and rolls back what it had not committed. This is how Studio's Cancel button works; nobody reads this answer, it marks the access logs |
 | `invalid_query` | 400 | `reason`: `invalid_json` (with `position` in the body), `unknown_field` (with `expected` and `suggestion`), `invalid_field_type` (a parameter that is not a string or `null` included), `empty_query`, `query_and_statements` (both or neither given, or `params` next to `statements`), `too_many_statements` (with `expected`), `too_many_params`; `parameter` gives the path in the body, such as `statements.2.params.0`; 413 with `reason` = `body_too_large` for a body over 1 MiB |
+| `invalid_input` | 400 | a parameter of `GET /migrations`, named in `parameter`: `invalid_integer`, `out_of_range`, `invalid_version` |
 | `database_unavailable` | 503 | |
 | `not_found` | 404 | `unknown_schema` (existing schemas in `expected`), `unknown_route` |
 | `method_not_allowed` | 405 | accepted methods in `expected` and `Allow` |
 | `missing_identity` | 401 | |
 | `forbidden` | 403 | `role_not_allowed` |
-| `internal_error` | 500 | unreadable catalog; the details stay in the logs |
+| `internal_error` | 500 | unreadable catalog or migrations; the details stay in the logs |

@@ -10,4 +10,4 @@ apiOperation: {"method":"GET","path":"/storage/v1/list/{bucket}","response":"200
 
 ## Responses
 
-- `200` Lists files by name; `limit` 100 by default, 1000 at most
+- `200` Lists files by name, as an array; `limit` 100 by default, 1000 at most

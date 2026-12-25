@@ -96,6 +96,7 @@ function sourceFor(repo, intro) {
       const effect = ['signed-download', 'signed-upload', 'public-download'].includes(item.slug) ? 'without a key or identity' : 'example';
       return '| `' + item.route + '` | ' + effect + ' | 200 |';
     }),
+    ...(repo === 'meta' ? ['| `/studio/folders`, `/studio/scripts` | see [Saved scripts](#saved-scripts) |'] : []),
     '', 'Every method on a table returns rows.',
     ...Object.values(reference.topics).map(title => '## ' + title + '\n' + (subjects[title] ?? 'Topic')),
   ].join('\n');
@@ -168,4 +169,7 @@ test('a reference page drops the title of its README', t => {
   const sessions = readFileSync(join(cwd, 'src/content/docs/docs/reference/auth/server-rendered-sessions.md'), 'utf8');
   assert.match(sessions, /`GET \/auth\/v1\/session` \| 200 for session/);
   assert.doesNotMatch(sessions, /internal\/sessions/);
+  const meta = join(cwd, 'src/content/docs/docs/reference/meta');
+  assert.match(readFileSync(join(meta, 'saved-scripts.md'), 'utf8'), /title: "Saved scripts"/);
+  assert.match(readFileSync(join(meta, 'list-migrations.md'), 'utf8'), /"path":"\/meta\/v1\/migrations"/);
 });
