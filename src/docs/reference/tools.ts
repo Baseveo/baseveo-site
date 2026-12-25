@@ -75,13 +75,13 @@ export const cli: Reference = {
     ] },
     { title: 'TypeScript', entries: [command('gen types', ['types-for-the-sdk', 'js-sdk/generated-types'])] },
     { title: 'Edge functions', entries: [
-      command('functions', ['edge-functions', 'doctor', 'js-sdk/edge-functions']),
+      command('functions', ['edge-functions', 'deploy-from-git', 'doctor', 'js-sdk/edge-functions']),
       command('doctor', ['edge-functions', 'start']),
     ] },
     { title: 'About the CLI', entries: [command('licenses', ['installing'])] },
   ],
   topics: {
-    installing: 'Installing', 'starting-a-project': 'Starting a project', commands: 'Commands', profiles: 'Profiles', 'edge-functions': 'Edge functions', 'deploy-edge-functions-to-a-server': 'Deploy edge functions to a server',
+    installing: 'Installing', 'starting-a-project': 'Starting a project', commands: 'Commands', profiles: 'Profiles', 'edge-functions': 'Edge functions', 'deploy-edge-functions-to-a-server': 'Deploy edge functions to a server', 'deploy-from-git': 'Deploy from Git',
     'seed-file-and-dump': 'Seed file and dump', 'types-for-the-sdk': 'Types for the SDK',
     'server-rendered-applications': 'Server-rendered applications',
     production: 'Production', 'service-images': 'Service images',
