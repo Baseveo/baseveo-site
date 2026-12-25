@@ -21,7 +21,7 @@ export function guideFiles(markdown) {
 export function writeGuideApp(name, folder) {
   const markdown = readFileSync(new URL(name + '/README.md', guides), 'utf8');
   for (const [path, content] of guideFiles(markdown)) {
-    if (path.startsWith('.env')) continue;
+    if (path.startsWith('.env') || path.startsWith('src/environments/')) continue;
     if (path === 'package.json scripts') {
       const file = join(folder, 'package.json');
       const manifest = JSON.parse(readFileSync(file, 'utf8'));
