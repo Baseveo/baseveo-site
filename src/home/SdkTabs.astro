@@ -1,195 +1,33 @@
 ---
-// The "one SDK" tabs. Every panel is rendered at build time; a small script switches them.
-// Without JavaScript, the first panel shows and the buttons do nothing.
-import { highlight } from './highlight';
-import { documentationOnline, links } from './launch';
 import { sdkSamples } from './samples';
-const topics = { data: 'tables', auth: 'authentication', realtime: 'realtime', storage: 'files' };
+import { highlight } from './highlight';
+import { documentationOnline } from './launch';
+import Icon from './Icon.astro';
 ---
 
-<div class="sdk" data-sdk-tabs>
-  <div class="tabs" role="tablist" aria-label="SDK examples">
-    {
-      sdkSamples.map((sample, index) => (
-        <button
-          type="button"
-          role="tab"
-          id={`sdk-tab-${sample.id}`}
-          aria-controls={`sdk-panel-${sample.id}`}
-          aria-selected={index === 0 ? 'true' : 'false'}
-          tabindex={index === 0 ? 0 : -1}
-        >
-          {sample.label}
-        </button>
-      ))
-    }
+<article class="editor" aria-label="SDK examples">
+  <div class="tabs" role="group" aria-label="Choose an example">
+    {sdkSamples.map(({ icon, label }, i) => (
+      <button aria-pressed={i === 0} aria-controls={'example-' + i}>
+        <Icon name={icon} />
+        {label}
+      </button>
+    ))}
   </div>
-  {
-    sdkSamples.map((sample, index) => (
-      <div
-        class="panel"
-        role="tabpanel"
-        id={`sdk-panel-${sample.id}`}
-        aria-labelledby={`sdk-tab-${sample.id}`}
-        hidden={index !== 0}
-      >
-        <div class="explain">
-          <h3>{sample.title}</h3>
-          {'text' in sample && <p>{sample.text}</p>}
-          {'chips' in sample && (
-            <ul class="chips">
-              {sample.chips.map((chip) => (
-                <li>{chip}</li>
-              ))}
-            </ul>
-          )}
-          {documentationOnline && <a href={links.sdk + topics[sample.id] + '/'}>View SDK examples →</a>}
-        </div>
-        <div class="code">
-          <div class="filename"><span>TypeScript</span> app.ts</div>
-          <pre set:html={highlight(sample.code)} />
-        </div>
+  {sdkSamples.map(({ label, code, title, href }, i) => (
+    <div class="snippet" id={'example-' + i} hidden={i !== 0} data-query={i === 0 ? '' : undefined}>
+      <div class="bar">
+        {label === 'SSR' ? 'Terminal' : 'app.ts'}
+        <button aria-label="Copy example">
+          <Icon name="copy" />
+        </button>
+        <span role="status"></span>
       </div>
-    ))
-  }
-</div>
-
-<script>
-  // Arrow keys move between tabs, as the ARIA tabs pattern expects.
-  for (const root of document.querySelectorAll<HTMLElement>('[data-sdk-tabs]')) {
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-    const select = (chosen: HTMLButtonElement) => {
-      for (const tab of tabs) {
-        const selected = tab === chosen;
-        tab.setAttribute('aria-selected', String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-        const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
-        if (panel) panel.hidden = !selected;
-      }
-    };
-    for (const link of document.querySelectorAll<SVGAElement>('a[data-sample]')) {
-      link.addEventListener('click', () => {
-        const tab = tabs.find(item => item.id === `sdk-tab-${link.dataset.sample}`);
-        if (tab) select(tab);
-      });
-    }
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => select(tab));
-      tab.addEventListener('keydown', (event) => {
-        const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-        if (step === 0) return;
-        const next = tabs[(index + step + tabs.length) % tabs.length];
-        if (!next) return;
-        select(next);
-        next.focus();
-      });
-    });
-  }
-</script>
-
-<style>
-  .explain a { font-weight:600; width:fit-content; }
-  .filename { display:flex; justify-content:space-between; color:#b0c9d4; font:13px var(--mono); border-bottom:1px solid #28465a; padding-bottom:14px; margin-bottom:18px; }
-  .filename span { color:var(--mint); }
-  .sdk {
-    display: flex;
-    flex-direction: column;
-    gap: 36px;
-  }
-  .tabs {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .tabs button {
-    min-height: 44px;
-    padding: 10px 20px;
-    border-radius: 8px;
-    border: 1.5px solid var(--line-strong);
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    font-weight: 600;
-    font-size: 15px;
-    cursor: pointer;
-  }
-  .tabs button[aria-selected='true'] {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
-  }
-  .panel {
-    display: grid;
-    grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); gap:7%;
-
-    align-items: start;
-  }
-  .panel[hidden] {
-    display: none;
-  }
-  .explain {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding-top: 8px;
-  }
-  h3 {
-    margin: 0;
-    font-family: var(--display);
-    font-size: 30px;
-    letter-spacing: -0.02em;
-  }
-  p {
-    margin: 0;
-    color: var(--ink-soft);
-    font-size: 18px;
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .chips li {
-    padding: 6px 12px;
-    border-radius: 8px;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    font-size: 14px;
-  }
-  .code {
-    min-height: 260px;
-    padding: 28px;
-    border-radius: 12px;
-    background: var(--navy);
-    overflow-x: auto;
-  }
-  .code pre {
-    margin: 0;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-family: var(--mono);
-    font-size: 14px;
-    line-height: 1.8;
-    color: #d4dee4;
-  }
-  .code pre :global(.token-comment) {
-    color: #8fa2ae;
-  }
-  .code pre :global(.token-string) {
-    color: var(--mint);
-  }
-  .code pre :global(.token-keyword) {
-    color: #9cc4ff;
-  }
-  @media (max-width: 860px) { .panel { grid-template-columns: 1fr; gap:24px; } }
-  @media (max-width: 560px) {
-    .tabs { display: grid; grid-template-columns: repeat(2, 1fr); }
-    .tabs button { padding-inline: 8px; }
-    .sdk, .panel { gap: 20px; }
-    .code { padding: 16px; min-height: 0; }
-    .code pre { font-size: 13px; }
-  }
-</style>
+      <pre><code set:html={highlight(code)} /></pre>
+      {i === 0 && <div class="result" aria-live="polite"></div>}
+      <a href={documentationOnline ? href : '#product'}>
+        {title} <Icon name="arrow-up-right" />
+      </a>
+    </div>
+  ))}
+</article>
