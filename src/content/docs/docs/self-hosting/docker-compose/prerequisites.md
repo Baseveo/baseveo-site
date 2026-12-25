@@ -18,5 +18,6 @@ baseveo/
   baseveo-storage/
   baseveo-meta/
   baseveo-studio/
+  baseveo-functions/ # only for edge functions
   baseveo-go/        # only to update the services' dependencies
 ```
