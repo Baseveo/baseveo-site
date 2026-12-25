@@ -198,7 +198,8 @@ p {
   z-index: -1;
 }
 .hero:before {
-  background: url(../assets/alpine.png) right bottom/100% 100% no-repeat;
+  /* The server is centered three quarters of the way across the artwork. */
+  background: url(../assets/alpine.png) 75% top / cover no-repeat;
   image-rendering: pixelated;
 }
 .hero:after {
@@ -551,10 +552,6 @@ footer a:first-child {
   .tabs svg {
     display: none;
   }
-  .hero:before {
-    background-size: 120% 100%;
-    background-position: 76% bottom;
-  }
   .hero:after {
     background: linear-gradient(90deg, #f9fdfd 10%, #f8fdfdf5 40%, transparent 62%);
   }
@@ -614,7 +611,6 @@ footer a:first-child {
     min-height: auto;
   }
   .hero:before {
-    background-size: cover;
     background-position: 65% center;
   }
   .hero:after,
