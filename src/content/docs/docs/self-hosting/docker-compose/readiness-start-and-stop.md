@@ -30,4 +30,4 @@ docker compose -f compose/docker-compose.yml logs database-users
 
 The second command gives the reason, the third one tells whether the database users could be prepared. If Postgres is down, start with it: `docker compose logs postgres`. Caddy has no check of its own: its log tells whether it got its certificates.
 
-`python3 compose/check-profiles.py` checks all of this on a disposable stack, built from the sibling checkouts on a local Docker engine: each profile with its own secrets only, delayed migrations, Postgres and the replication stream cut, a stop during a request, and changes of profile in both directions. It takes about 3 minutes once the images are built. CI runs it too.
+`python3 compose/check-profiles.py` checks all of this on a disposable stack, built from the sibling checkouts on a local Docker engine: each profile with its own secrets only, delayed migrations, Postgres and the replication stream cut, a stop during a request, changes of profile in both directions, and the sessions of server-rendered applications during a restart, an outage and a sign-out. It takes about 3 minutes once the images are built. CI runs it too.

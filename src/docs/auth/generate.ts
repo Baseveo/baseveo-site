@@ -1,5 +1,5 @@
 /** Split the Auth README into operation and topic pages during the existing sync. */
-import { groups, topics } from './catalog.ts';
+import { applicationRoutes, groups, internalRoutes, topics } from './catalog.ts';
 
 const topicLinks = new Map<string, string>(Object.entries(topics).map(([slug, heading]) => [heading, slug + '/']));
 topicLinks.set('Recovery codes', 'second-factor/#recovery-codes');
@@ -85,6 +85,21 @@ export function authPages(markdown: string) {
     + (lifecycle ? '\n\n## Session expiry\n\n' + lifecycle : ''));
   sections.set(topics.administration, admin.slice(0, sessions).trim()
     .replace(/^`(PUT|DELETE|POST) (\/(?:admin\/|invite)[^`]+|\/invite)`/gm, '## $1 $2\n\n`$1 $2`'));
+
+  // Called by the server of an application or by the gateway: a page made for a browser or a
+  // plain client would mislead, so they are described with the sessions they serve.
+  const rows = [...applicationRoutes, ...internalRoutes].map(route => {
+    const contract = routes.get(route);
+    if (!contract) throw new Error(`Missing Auth route: ${route}`);
+    routes.delete(route);
+    return { route, contract };
+  }).filter(({ route }) => applicationRoutes.includes(route));
+  const applicationSessions = topics['server-rendered-sessions'];
+  const described = sections.get(applicationSessions);
+  if (!described) throw new Error(`Missing Auth section: ${applicationSessions}`);
+  sections.set(applicationSessions, described +
+    '\n\n### Routes for the server of an application\n\n| Route | Response |\n| --- | --- |\n' +
+    rows.map(({ route, contract }) => `| \`${route.replace(' ', ' ' + prefix)}\` | ${contract.response} |`).join('\n'));
 
   const pages = new Map<string, string>();
   function add(slug: string, title: string, body: string, metadata: Record<string, unknown> = {}) {

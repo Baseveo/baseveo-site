@@ -8,6 +8,7 @@ tableOfContents: false
 
 Your app can now write and read a private row. Choose what to build next.
 
+- Render pages on your own server with [Next.js](/docs/guides/nextjs/), [Nuxt](/docs/guides/nuxt/), [SvelteKit](/docs/guides/sveltekit/) or [TanStack Start](/docs/guides/tanstack-start/).
 - [Handle errors in the SDK](/docs/reference/js-sdk/results-and-errors/).
 - [Filter and sort rows](/docs/reference/rest/read-rows/).
 - [Subscribe to changes](/docs/reference/js-sdk/realtime/).

@@ -1,6 +1,6 @@
 ---
 import { getEntry } from 'astro:content';
-import { guides, guideFor } from './catalog';
+import { guides, guideFor, selfHostingGuides } from './catalog';
 import { references } from '../reference/catalog';
 
 const { entry } = Astro.locals.starlightRoute;
@@ -17,7 +17,7 @@ const current = (id: string) => entry.id === id ? 'page' : undefined;
   <a class="overview" href="/docs/" aria-current={current('docs')}>Documentation</a>
   {indexes.map(({ guide, steps, id }, index) => (
     <>
-      {index === 1 && <a class="overview" href="/docs/self-hosting/" aria-current={current('docs/self-hosting')}>Self-hosting</a>}
+      {guide === selfHostingGuides[0] && <a class="overview" href="/docs/self-hosting/" aria-current={current('docs/self-hosting')}>Self-hosting</a>}
       <details open={active === guide || (entry.id === 'docs' && index === 0)}>
         <summary>{guide.title}</summary>
         <a href={'/' + id + '/'} aria-current={current(id)}>Overview</a>
