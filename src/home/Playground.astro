@@ -1,0 +1,55 @@
+---
+import { tasks, users } from './tasks';
+import Icon from './Icon.astro';
+---
+
+<section class="wrap split block" id="studio">
+  <div>
+    <small>Interactive playground</small>
+    <h2>
+      Same table.
+      <br />
+      <em>Different views.</em>
+    </h2>
+    <p>
+      Switch between Alice and Sam. With row-level security, Postgres can limit each person to their own
+      tasks. Turn off the simulated policy to see every row.
+    </p>
+    <a class="link demo-query" href="#sdk">
+      See the query
+      <Icon name="arrow-down" />
+    </a>
+  </div>
+  <article class="demo">
+    <div class="bar">
+      <Icon name="panels-top-left" />
+      Task viewer <small>Interactive demo</small>
+    </div>
+    <div class="inside">
+      <div class="switch">
+        <b>View as</b>
+        {users.map((user, index) => (
+          <button data-user={user} aria-pressed={index === 0}>
+            {user}
+          </button>
+        ))}
+      </div>
+      <div class="table">
+        <div>
+          Task <span>Owner</span>
+        </div>
+        {tasks.map(({ title, owner }) => (
+          <div data-owner={owner} hidden={owner !== users[0]}>
+            <Icon name="circle-check" />
+            {title}
+            <span>{owner}</span>
+          </div>
+        ))}
+      </div>
+      <label>
+        <input type="checkbox" checked /> Simulate an owner-only policy
+      </label>
+      <p aria-live="polite"></p>
+    </div>
+  </article>
+</section>
