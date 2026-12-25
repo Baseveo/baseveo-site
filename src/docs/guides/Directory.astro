@@ -10,6 +10,7 @@ const groups = home ? [
     ['Manage a local project', 'reference/cli'],
     ['Read and write rows', 'reference/js-sdk/tables'],
     ['Generate TypeScript types', 'reference/cli/gen-types'],
+    ['Write edge functions', 'guides/edge-functions'],
   ] },
   { title: 'Connect a framework', pages: frameworkGuides.map(guide => [guide.title, guide.path]) },
   { title: 'API reference', pages: Object.entries(references).filter(([name]) => !['cli','js-sdk'].includes(name)).map(([name, item]) => [item.title, 'reference/' + name]) },

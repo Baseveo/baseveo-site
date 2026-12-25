@@ -34,9 +34,12 @@ export const sdk: Reference = {
       lesson('relations', 'Relations and pagination', 'Relations', 'Select related rows, count matches and limit the result range.', ['tables', 'filters', 'rest/parameters']),
       lesson('writes', 'Upserts and returning rows', 'Writes', 'Handle conflicts or skip returning rows after a write.', ['tables', 'rest/insert-rows']),
       lesson('validation', 'Validate rows with Zod', 'Validation', 'Check the shape of the rows returned by a query.', ['generated-types', 'cli/gen-types']),
-      lesson('functions', 'Call functions', 'Functions', 'Call a Postgres function by name or use a generated definition.', ['generated-types', 'rest/call-function']),
+      lesson('functions', 'Call Postgres functions', 'Postgres functions', 'Call a Postgres function by name or use a generated definition.', ['generated-types', 'rest/call-function']),
       lesson('generated-types', 'Generate types', 'Generated types', 'Use the CLI to generate types for your database.', ['cli/gen-types', 'validation', 'numbers']),
       lesson('numbers', 'Exact numbers', 'Numbers', 'Read and send numeric and bigint values as strings, without losing digits.', ['generated-types', 'tables']),
+    ] },
+    { title: 'Edge functions', entries: [
+      lesson('edge-functions', 'Call edge functions', 'Edge functions', 'Call the TypeScript functions of your project as the signed-in user.', ['results-and-errors', 'authentication', 'cli/edge-functions']),
     ] },
     { title: 'Storage', entries: [
       lesson('files', 'Work with files', 'Files', 'Upload, read and organize files in a bucket.', ['signed-urls', 'buckets', 'storage/upload']),
@@ -71,10 +74,14 @@ export const cli: Reference = {
       command('db dump', ['seed-file-and-dump', 'migration-new']),
     ] },
     { title: 'TypeScript', entries: [command('gen types', ['types-for-the-sdk', 'js-sdk/generated-types'])] },
+    { title: 'Edge functions', entries: [
+      command('functions', ['edge-functions', 'doctor', 'js-sdk/edge-functions']),
+      command('doctor', ['edge-functions', 'start']),
+    ] },
     { title: 'About the CLI', entries: [command('licenses', ['installing'])] },
   ],
   topics: {
-    installing: 'Installing', 'starting-a-project': 'Starting a project', commands: 'Commands', profiles: 'Profiles',
+    installing: 'Installing', 'starting-a-project': 'Starting a project', commands: 'Commands', profiles: 'Profiles', 'edge-functions': 'Edge functions', 'deploy-edge-functions-to-a-server': 'Deploy edge functions to a server',
     'seed-file-and-dump': 'Seed file and dump', 'types-for-the-sdk': 'Types for the SDK',
     'server-rendered-applications': 'Server-rendered applications',
     production: 'Production', 'service-images': 'Service images',

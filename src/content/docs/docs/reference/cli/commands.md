@@ -17,6 +17,8 @@ tableOfContents: false
 | [`baseveo db reset`](../db-reset/) | Deletes rows, users and files, restarts the stack, with the profile of the last `start` by default, and applies all migrations, then `baseveo/seed.sql` |
 | [`baseveo db dump`](../db-dump/) | Writes the schema of the project's tables, or their rows as `INSERT` statements, as SQL |
 | [`baseveo gen types`](../gen-types/) | Writes a zod schema and a type per table and view of the exposed schema |
+| [`baseveo functions`](../functions/) | Writes, runs and deploys [edge functions](../edge-functions/), on the local stack or with `--remote` on a server |
+| [`baseveo doctor`](../doctor/) | Checks that this machine can isolate edge functions |
 | [`baseveo licenses`](../licenses/) | Prints the licenses of the software the CLI contains |
 
 `--workdir folder` chooses the project root, the current folder by default.

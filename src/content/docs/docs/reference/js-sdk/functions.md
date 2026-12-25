@@ -1,5 +1,5 @@
 ---
-title: "Call functions"
+title: "Call Postgres functions"
 editUrl: "https://github.com/Baseveo/baseveo-js/edit/main/README.md"
 prev: false
 next: false

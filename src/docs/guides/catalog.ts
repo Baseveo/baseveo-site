@@ -6,6 +6,7 @@ export const guides = [
   { path: 'guides/sveltekit', title: 'SvelteKit', summary: 'Render the rows of the signed-in user with load and form actions.' },
   { path: 'guides/tanstack-start', title: 'TanStack Start', summary: 'Render the rows of the signed-in user with a route loader and server functions.' },
   { path: 'guides/server-rendering', title: 'Server rendering', summary: 'How protected sessions work, the rules that keep them safe, and how to go live.' },
+  { path: 'guides/edge-functions', title: 'Edge functions', summary: 'Run your TypeScript on your server: webhooks, secrets, schedules and calls after a change of your rows.' },
   { path: 'self-hosting/production', title: 'Production install', summary: 'Configure a Linux server, secure Studio and check the deployment.' },
   { path: 'self-hosting/auth-only', title: 'Auth only', summary: 'Run sign-in alone in front of your own backend, then add the other services on the same data.' },
   { path: 'self-hosting/docker-compose', title: 'Docker Compose', summary: 'Run the stack from source or use released images. Configure Postgres and service access.' },
@@ -16,7 +17,7 @@ export const guides = [
 /** The guides about running a server, listed on their own index. */
 export const selfHostingGuides = guides.filter(guide => guide.path.startsWith('self-hosting/'));
 /** The guides about building an application on its own framework. */
-export const frameworkGuides = guides.filter(guide => guide.path.startsWith('guides/') && guide.path !== 'guides/getting-started');
+export const frameworkGuides = guides.filter(guide => guide.path.startsWith('guides/') && !['guides/getting-started', 'guides/edge-functions'].includes(guide.path));
 
 /** Locate a guide independently of the Starlight collection. */
 export function guideFor(id: string) {

@@ -29,6 +29,7 @@ const headings: Record<string, string[]> = {
   'results-and-errors': ['Inspect a suggestion', 'Handle an error'],
   authentication: ['Account and session', 'Change the password'],
   functions: ['Call a function', 'Filter the result'],
+  'edge-functions': ['Call a function', 'Handle an error', 'Read a stream', 'Call in the background', 'Act as the caller'],
   'second-factor-totp': ['Enroll and verify', 'Recovery codes'],
 };
 ---
@@ -58,7 +59,7 @@ const headings: Record<string, string[]> = {
       </section>
     ) : page.examples.map((example, index) => (
       <section>
-        <h2>{headings[operation.slug]?.[index] ?? (operation.slug === 'db-push' ? 'Preview pending migrations' : 'Example')}
+        <h2>{(page.syntax && operation.slug === 'functions' ? undefined : headings[operation.slug]?.[index]) ?? (operation.slug === 'db-push' ? 'Preview pending migrations' : 'Example')}
           <span>{example.language === 'ts' ? 'TypeScript' : 'Terminal'}</span>
         </h2>
         <Code code={example.code} lang={example.language} frame="none" wrap />

@@ -11,7 +11,7 @@ Error format: `{"error", "message"}`, plus `reason`, `parameter` and `expected` 
 | --- | --- | --- | --- |
 | 404 | `not_found` | `unknown_service` | `expected` lists the prefixes of the enabled services |
 | 404 | `service_disabled` | | the profile leaves this service out, see [Profiles](../profiles/); `expected` lists the prefixes of the enabled ones |
-| 429 | `rate_limited` | `request_limit`, or `sign_in_limit` on strictly limited routes; `application_limit` for a whole server-rendered application | `Retry-After`, and the delay in the message |
+| 429 | `rate_limited` | `request_limit`, or `sign_in_limit` on strictly limited routes; `application_limit` for a whole server-rendered application; `functions_limit` for the calls that functions make | `Retry-After`, and the delay in the message |
 | 404 | `not_found` | `unknown_route` | a route that auth keeps for the gateway |
 | 400 | `invalid_request` | `missing_application_key`, `conflicting_credentials` (a session with the `service_role` key, or for a service that does not take one), `invalid_client_ip` | see [Server-rendered applications](../server-rendered-applications/) |
 | 401 | `invalid_application` | `unknown_application_key` | |

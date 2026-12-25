@@ -11,6 +11,11 @@ next: false
 | `ANON_KEY` | required, at least 32 bytes | Public key, distributed to client applications |
 | `SERVICE_ROLE_KEY` | required, at least 32 bytes, different from `ANON_KEY` | Secret key, for servers only |
 | `AUTH_SERVICE_SECRET`, `REST_SERVICE_SECRET`, `REALTIME_SERVICE_SECRET`, `STORAGE_SERVICE_SECRET`, `META_SERVICE_SECRET` | required for the services of the profile, at least 32 bytes, all different from each other and from the keys | Secret sent to each service; each one only knows its own (that service's `GATEWAY_SECRET`) |
+| `FUNCTIONS_SERVICE_SECRET` | none | Turns edge functions on; same rules as the other secrets |
+| `FUNCTIONS_URL` | `http://functions:8006` | Internal address of their service |
+| `FUNCTIONS_RATE_LIMIT_PER_MINUTE` | `60000` | Requests per minute that all functions together send to the API |
+| `FUNCTIONS_AUTH_RATE_LIMIT_PER_MINUTE` | `600` | Same, on the strictly limited routes |
+| `FUNCTIONS_KEYLESS_RATE_LIMIT_PER_MINUTE` | `600` | Calls of functions without an API key, per minute and per client IP, apart from `RATE_LIMIT_PER_MINUTE` |
 | `BASEVEO_PROFILE` | `full` | Services that run behind the gateway: `auth`, `api`, `backend` or `full`, see [Profiles](../profiles/) |
 | `JWT_ISSUER` | `baseveo-auth` | Expected `iss` claim |
 | `AUTH_URL`, `REST_URL`, `REALTIME_URL`, `STORAGE_URL`, `META_URL` | `http://auth:8001`, `http://rest:8002`, `http://realtime:8003`, `http://storage:8004`, `http://meta:8005` | Internal addresses of the services |
@@ -25,6 +30,7 @@ next: false
 | `UPSTREAM_TIMEOUT` | `3m` | How long a service may take to start its answer, once it has the whole request; beyond it, 504 `gateway_timeout`. An answer that has started, a download or a WebSocket for example, has no time limit. Keep it above meta's `QUERY_TIMEOUT` (2 minutes by default), or long queries of the SQL editor get this error instead of their own |
 | `TRUSTED_PROXIES` | none | Reverse proxies in front of the gateway, as IP addresses or CIDR ranges, comma-separated (`172.16.0.0/12,fd00::/8`); see [Behind a reverse proxy](../behind-a-reverse-proxy/) |
 | `CORS_ALLOWED_ORIGINS` | none | Allowed origins, comma-separated; `*` for all |
+| `CORS_ALLOWED_HEADERS` | none | Request headers of your applications that browsers may send, on top of Baseveo's own, comma-separated: `X-Idempotency-Key` for example |
 | `PORT` | `8000` | Listening port |
 
 The gateway refuses to start when a key or a service secret contains `change-me`, in any case: those are the example values of `compose/.env.example`. Generate each one with `openssl rand -base64 48`.
