@@ -600,22 +600,35 @@ footer a:first-child {
   .ssr {
     grid-column: span 2;
   }
+  .hero {
+    --wash: #f5fcfcde;
+    --veil: #f5fcfcc7;
+  }
+  [data-night] .hero {
+    --wash: #04101ec9;
+    --veil: #04101e96;
+  }
   .hero .wrap {
     display: block;
-    padding: 50px 0;
+    padding: 42px 0 64px;
     min-height: auto;
   }
-  .hero .wrap {
-    padding-bottom: 60vw;
-  }
   .hero:before {
-    top: auto;
-    height: 63vw;
-    background-size: 150% 100%;
-    background-position: right bottom;
+    background-size: cover;
+    background-position: 65% center;
   }
-  .hero:after {
-    background: linear-gradient(#f5fcfc calc(100% - 63vw), transparent calc(100% - 47vw));
+  .hero:after,
+  [data-night] .hero:after {
+    background:
+      linear-gradient(90deg, var(--veil), transparent),
+      linear-gradient(165deg, var(--wash) 14%, var(--veil) 68%, transparent 98%);
+  }
+  .hero .outline,
+  [data-night] .hero .outline {
+    background: var(--paper);
+  }
+  .origin {
+    color: var(--ink);
   }
   .intro p {
     max-width: 490px;
@@ -891,8 +904,10 @@ footer a:first-child {
 [data-night] .hero:before {
   filter: brightness(0.65) saturate(0.95);
 }
-[data-night] .hero:after {
-  background: linear-gradient(90deg, #04101e 10%, #04101ef2 33%, transparent 65%);
+@media (width > 850px) {
+  [data-night] .hero:after {
+    background: linear-gradient(90deg, #04101e 10%, #04101ef2 33%, transparent 65%);
+  }
 }
 [data-night] .hero .label,
 [data-night] .outline {
@@ -904,11 +919,6 @@ footer a:first-child {
 }
 [data-night] .demo {
   box-shadow: 0 12px 50px #003d45;
-}
-@media (max-width: 850px) {
-  [data-night] .hero:after {
-    background: linear-gradient(#04101e calc(100% - 63vw), transparent calc(100% - 45vw));
-  }
 }
 @media (max-width: 400px) {
   header .wrap {
