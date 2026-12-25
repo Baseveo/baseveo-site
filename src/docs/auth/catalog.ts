@@ -213,9 +213,15 @@ export const groups: { title: string; entries: Operation[] }[] = [
   },
 ];
 
+/** Routes that only the server of an application calls, with @baseveo/ssr: listed with their topic. */
+export const applicationRoutes = ['GET /session', 'POST /realtime-token'];
+/** Routes that the public gateway never serves. */
+export const internalRoutes = ['POST /internal/sessions/resolve'];
+
 /** Supporting sections linked from operations and from old README anchors. */
 export const topics = {
   sessions: 'Sessions and users',
+  'server-rendered-sessions': 'Sessions of server-rendered applications',
   administration: 'Admin permissions',
   profile: 'Profile',
   'second-factor': 'Second factor',

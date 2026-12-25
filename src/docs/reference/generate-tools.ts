@@ -77,7 +77,7 @@ export function toolPages(service: 'cli' | 'js-sdk', markdown: string) {
     if (pages.has(slug)) throw new Error('Duplicate tool page: ' + slug);
     const metadata = { title, editUrl: 'https://github.com/Baseveo/baseveo-' + repo + '/edit/main/README.md', prev: false, next: false, ...extra };
     const fields = Object.entries(metadata).map(([name, value]) => name + ': ' + JSON.stringify(value));
-    pages.set(slug, ['---', ...fields, '---', '', body.replaceAll('](#production)', '](../production/)').replaceAll('](#profiles)', '](../profiles/)')].join('\n').trimEnd() + '\n');
+    pages.set(slug, ['---', ...fields, '---', '', body.replaceAll('](#production)', '](../production/)').replaceAll('](#profiles)', '](../profiles/)').replaceAll('](#server-rendered-applications)', '](../server-rendered-applications/)')].join('\n').trimEnd() + '\n');
   }
   page('', reference.title, '', { description: markdown.split('\n\n')[0], tableOfContents: false });
   if (service === 'js-sdk') {

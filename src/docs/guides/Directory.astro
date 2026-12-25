@@ -1,9 +1,9 @@
 ---
 import { references } from '../reference/catalog';
-import { guides } from './catalog';
+import { frameworkGuides, guides, selfHostingGuides } from './catalog';
 
 const home = Astro.locals.starlightRoute.entry.id === 'docs';
-const featured = home ? [guides[0], guides[1]] : guides.slice(1);
+const featured = home ? [guides[0], selfHostingGuides[0]] : selfHostingGuides;
 const groups = home ? [
   { title: 'Build your app', pages: [
     ['Create a JavaScript client', 'reference/js-sdk/getting-started'],
@@ -11,8 +11,9 @@ const groups = home ? [
     ['Read and write rows', 'reference/js-sdk/tables'],
     ['Generate TypeScript types', 'reference/cli/gen-types'],
   ] },
+  { title: 'Connect a framework', pages: frameworkGuides.map(guide => [guide.title, guide.path]) },
   { title: 'API reference', pages: Object.entries(references).filter(([name]) => !['cli','js-sdk'].includes(name)).map(([name, item]) => [item.title, 'reference/' + name]) },
-  { title: 'Run your server', pages: guides.slice(1).map(guide => [guide.title, guide.path]) },
+  { title: 'Run your server', pages: selfHostingGuides.map(guide => [guide.title, guide.path]) },
 ] : [
   { title: 'Configure', pages: [['Choose the services', 'auth-only/choose-the-services'], ['Domain and HTTPS', 'production/domain-and-https'], ['Email', 'production/email'], ['Studio access', 'production/studio-and-its-password']] },
   { title: 'Operate', pages: [['Health probes', 'production/health-probes'], ['Migrations over SSH', 'docker-compose/migrations-over-ssh'], ['Restore a backup', 'backup/restore']] },

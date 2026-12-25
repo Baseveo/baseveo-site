@@ -11,6 +11,8 @@ The public website of [Baseveo](https://github.com/Baseveo), at `baseveo.com`: a
 
 Edit the README in each folder of `src/docs/guides/` for the local tutorial, production installation, recovery and upgrades. The tutorial takes its startup commands from the CLI README. Docker Compose chapters come from the Infra README. Run `pnpm sync .. --strict` to regenerate the committed indexes and child pages. Without sibling checkouts, `pnpm sync` reuses the saved CLI and Infra content.
 
+The guides of the frameworks are tested with the code they show. `node scripts/guide-app.mjs nextjs ../my-app` writes the files of a guide into an application created with its own commands. `node scripts/check-guide-app.mjs http://localhost:3000 http://localhost:3001` then uses two instances of it in real browsers: two accounts, 100 pages at once, the headers of caches, and a cookie copied before a sign-out. Run both against a local project when a framework or `@baseveo/ssr` changes, and update the versions in the guide.
+
 Each level-two heading becomes a chapter. Keep command sequences with their prerequisites. Update example labels in `src/docs/guides/generate.ts` when changing the number or order of examples in a side panel. Check incoming links and old bookmarks before renaming a heading.
 
 ### API references

@@ -224,7 +224,7 @@ export const references: Record<string, Reference> = {
   realtime: {
     title: 'Realtime API', intro: 'Open a WebSocket, subscribe to Postgres changes or share messages and presence in a channel.',
     quick: ['subscribe', 'join', 'broadcast'],
-    topics: { protocol: 'Protocol', 'making-a-table-realtime': 'Making a table realtime', 'public-channels': 'Public channels', 'private-channels': 'Private channels', ...database, running: 'Running' },
+    topics: { protocol: 'Protocol', 'making-a-table-realtime': 'Making a table realtime', 'public-channels': 'Public channels', 'private-channels': 'Private channels', 'server-rendered-pages': 'Pages of server-rendered applications', ...database, running: 'Running' },
     groups: [
       { title: 'Connection', entries: [
         { route: 'WS auth', slug: 'authenticate', title: 'Authenticate a socket', summary: 'Send a user token on an open connection. Send an empty token to sign out.', related: ['protocol'], errors: ['invalid_token', 'token_expired'] },
@@ -248,7 +248,7 @@ export const references: Record<string, Reference> = {
     quick: ['routes', 'health', 'errors'],
     topics: {
       routes: 'Routes', profiles: 'Profiles', 'what-each-request-goes-through': 'What each request goes through', ...settings,
-      'behind-a-reverse-proxy': 'Behind a reverse proxy', running: 'Running', 'known-limitations': 'Known limitations',
+      'server-rendered-applications': 'Server-rendered applications', 'behind-a-reverse-proxy': 'Behind a reverse proxy', running: 'Running', 'known-limitations': 'Known limitations',
     },
     groups: [{ title: 'Health checks', entries: [
       { route: 'GET /healthz', slug: 'health', summary: 'Check the gateway status and version. Each upstream service has its own probe.', title: 'Check gateway health', related: ['routes', 'what-each-request-goes-through'], errors: [] },

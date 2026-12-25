@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chapters, guidePages, withStartup } from './generate.ts';
-import { guideFor } from './catalog.ts';
+import { frameworkGuides, guideFor, selfHostingGuides } from './catalog.ts';
 
 const production = 'self-hosting/production';
 
@@ -57,4 +57,10 @@ test('restore commands remain inside their ordered instructions', () => {
 
 test('every production chapter belongs to the same guide', () => {
   assert.equal(guideFor('docs/self-hosting/production/secrets')?.path, production);
+});
+
+test('the indexes list every guide once, frameworks apart from servers', () => {
+  assert.deepEqual(frameworkGuides.map(guide => guide.title), ['Next.js', 'Nuxt', 'SvelteKit', 'TanStack Start', 'Server rendering']);
+  assert(selfHostingGuides.every(guide => guide.path.startsWith('self-hosting/')));
+  assert.equal(selfHostingGuides[0].path, production);
 });

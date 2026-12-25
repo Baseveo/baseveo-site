@@ -18,6 +18,11 @@ const next = steps[index + 1];
 const href = (slug: string) => root + slug + '/';
 const related: Record<string, [string, string]> = {
   'guides/getting-started': ['JavaScript SDK', '/docs/reference/js-sdk/'],
+  'guides/nextjs': ['Server rendering', '/docs/guides/server-rendering/'],
+  'guides/nuxt': ['Server rendering', '/docs/guides/server-rendering/'],
+  'guides/sveltekit': ['Server rendering', '/docs/guides/server-rendering/'],
+  'guides/tanstack-start': ['Server rendering', '/docs/guides/server-rendering/'],
+  'guides/server-rendering': ['Auth sessions', '/docs/reference/auth/server-rendered-sessions/'],
   'self-hosting/production': ['Backup and restore', '/docs/self-hosting/backup/'],
   'self-hosting/auth-only': ['Backup and restore', '/docs/self-hosting/backup/'],
   'self-hosting/docker-compose': ['Production install', '/docs/self-hosting/production/'],

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { guides } from '../src/docs/guides/catalog.ts';
 import { references } from '../src/docs/reference/catalog.ts';
-import { groups, topics } from '../src/docs/auth/catalog.ts';
+import { applicationRoutes, groups, internalRoutes, topics } from '../src/docs/auth/catalog.ts';
 
 function installGenerator(cwd) {
   mkdirSync(join(cwd, 'scripts'));
@@ -31,6 +31,7 @@ function authSource(intro) {
   const operations = groups.flatMap(group => group.entries);
   const routes = operations.map(operation =>
     '| `' + operation.route + '` | ' + JSON.stringify(operation.body ?? {}) + ' | 200 |');
+  routes.push(...[...applicationRoutes, ...internalRoutes].map(route => '| `' + route + '` | the server of an application | 200 for ' + route.split('/').at(-1) + ' |'));
   const errors = operations.flatMap(operation => operation.errors ?? []).map(error => '`' + error + '`');
   const providers = ['GOOGLE', 'GITHUB', 'APPLE', 'MICROSOFT', 'OIDC'].map(name => '| `OAUTH_' + name + '_CLIENT_ID` | | |');
   return [
@@ -164,4 +165,7 @@ test('a reference page drops the title of its README', t => {
   assert.match(page, /^description: "Body of auth"$/m);
   const signup = readFileSync(join(cwd, 'src/content/docs/docs/reference/auth/sign-up.md'), 'utf8');
   assert.match(signup, /"path":"\/auth\/v1\/signup"/);
+  const sessions = readFileSync(join(cwd, 'src/content/docs/docs/reference/auth/server-rendered-sessions.md'), 'utf8');
+  assert.match(sessions, /`GET \/auth\/v1\/session` \| 200 for session/);
+  assert.doesNotMatch(sessions, /internal\/sessions/);
 });

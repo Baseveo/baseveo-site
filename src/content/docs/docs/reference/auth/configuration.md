@@ -14,6 +14,8 @@ next: false
 | `JWT_ISSUER` | `baseveo-auth` | `iss` claim |
 | `ACCESS_TOKEN_LIFETIME` | `15m` | Access token lifetime |
 | `REFRESH_TOKEN_LIFETIME` | `720h` | Refresh token lifetime |
+| `SSR_SESSION_INACTIVITY` | `168h` | How long a session of a server-rendered application lasts without a request; at least `10m`, at most `SSR_SESSION_LIFETIME` |
+| `SSR_SESSION_LIFETIME` | `720h` | How long such a session lasts in any case. A change applies to new sessions |
 | `SMTP_HOST` | empty: emails disabled | SMTP server |
 | `SMTP_PORT` | `587` | `465` for TLS from the start of the connection; otherwise STARTTLS, which the server must offer (see `SMTP_REQUIRE_TLS`) |
 | `SMTP_REQUIRE_TLS` | `true` | `true` refuses to send to a server that does not offer STARTTLS on a port other than 465: the email waits and is tried again (see "Email delivery"), and the failure is logged with the reason `starttls_not_offered`. `false` sends in clear to such a server, only for a local test server such as Mailpit (see [Running](../running/)); the service logs a warning at startup when `SMTP_HOST` is then neither `localhost` nor a loopback address |

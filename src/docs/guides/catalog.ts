@@ -1,12 +1,22 @@
 /** Guide paths and reading order. Section names and examples come from the READMEs. */
 export const guides = [
   { path: 'guides/getting-started', title: 'Getting started', summary: 'Start a local project, create your first table and query it from a TypeScript app.' },
+  { path: 'guides/nextjs', title: 'Next.js', summary: 'Render the rows of the signed-in user with the App Router and Server Actions.' },
+  { path: 'guides/nuxt', title: 'Nuxt', summary: 'Render the rows of the signed-in user with Nitro routes and useFetch.' },
+  { path: 'guides/sveltekit', title: 'SvelteKit', summary: 'Render the rows of the signed-in user with load and form actions.' },
+  { path: 'guides/tanstack-start', title: 'TanStack Start', summary: 'Render the rows of the signed-in user with a route loader and server functions.' },
+  { path: 'guides/server-rendering', title: 'Server rendering', summary: 'How protected sessions work, the rules that keep them safe, and how to go live.' },
   { path: 'self-hosting/production', title: 'Production install', summary: 'Configure a Linux server, secure Studio and check the deployment.' },
   { path: 'self-hosting/auth-only', title: 'Auth only', summary: 'Run sign-in alone in front of your own backend, then add the other services on the same data.' },
   { path: 'self-hosting/docker-compose', title: 'Docker Compose', summary: 'Run the stack from source or use released images. Configure Postgres and service access.' },
   { path: 'self-hosting/backup', title: 'Backup and restore', summary: 'Protect the database and uploaded files, then rehearse recovery on an isolated host.' },
   { path: 'self-hosting/upgrading', title: 'Upgrading', summary: 'Prepare a release, update your stack and plan recovery.' },
 ] as const;
+
+/** The guides about running a server, listed on their own index. */
+export const selfHostingGuides = guides.filter(guide => guide.path.startsWith('self-hosting/'));
+/** The guides about building an application on its own framework. */
+export const frameworkGuides = guides.filter(guide => guide.path.startsWith('guides/') && guide.path !== 'guides/getting-started');
 
 /** Locate a guide independently of the Starlight collection. */
 export function guideFor(id: string) {

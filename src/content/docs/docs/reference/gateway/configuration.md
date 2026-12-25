@@ -16,6 +16,9 @@ next: false
 | `AUTH_URL`, `REST_URL`, `REALTIME_URL`, `STORAGE_URL`, `META_URL` | `http://auth:8001`, `http://rest:8002`, `http://realtime:8003`, `http://storage:8004`, `http://meta:8005` | Internal addresses of the services |
 | `RATE_LIMIT_PER_MINUTE` | `600` | Requests per minute and per client IP |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | `30` | Same, on the strictly limited routes: sign-in, sign-up, email codes and second factor codes |
+| `SSR_APPLICATION_KEYS` | none | Keys of server-rendered applications, as `name:key` pairs separated by commas; at most 2 keys for a name. A name has lowercase letters, digits, `-` and `_`, 63 at most. A key has at least 32 bytes and differs from every other key and secret. Without any, their sessions are off |
+| `SSR_APPLICATION_RATE_LIMIT_PER_MINUTE` | `60000` | Requests per minute of a whole application |
+| `SSR_APPLICATION_AUTH_RATE_LIMIT_PER_MINUTE` | `600` | Same, on the strictly limited routes |
 | `RATE_LIMIT_IPV6_PREFIX` | `64` | IPv6 clients are counted by network: addresses that share their first this many bits (1 to 128) share one limit, since one subscriber usually holds a whole /64. IPv4 clients, also when they arrive as IPv4-mapped IPv6, are counted by address |
 | `BODY_READ_TIMEOUT` | `30s` | How long a client may take to send a request body, counted from the start of the request, on every route but storage; beyond it, 408 `request_timeout`. See `UPSTREAM_TIMEOUT` for the answer |
 | `STORAGE_BODY_READ_TIMEOUT` | `1h` | Same on `/storage/v1`, longer for file uploads: raise it if your users upload large files over slow links |

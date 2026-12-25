@@ -46,6 +46,7 @@ export const sdk: Reference = {
     { title: 'Realtime', entries: [
       lesson('realtime', 'Subscribe to rows', 'Realtime', 'Listen for database changes and handle interruptions.', ['channels-broadcast-and-presence', 'outside-a-browser', 'realtime/subscribe']),
       lesson('channels-broadcast-and-presence', 'Broadcast and presence', 'Channels: broadcast and presence', 'Join a channel, send events and track who is online.', ['realtime', 'realtime/join']),
+      lesson('server-rendered-pages', 'Server-rendered applications', 'In the pages of a server-rendered application', 'Connect a page to Realtime with tokens from its own server.', ['realtime', 'auth/server-rendered-sessions']),
       lesson('outside-a-browser', 'Server connections', 'Outside a browser', 'Provide a WebSocket implementation for a server runtime.', ['realtime', 'realtime/protocol']),
     ] },
   ],
@@ -75,6 +76,7 @@ export const cli: Reference = {
   topics: {
     installing: 'Installing', 'starting-a-project': 'Starting a project', commands: 'Commands', profiles: 'Profiles',
     'seed-file-and-dump': 'Seed file and dump', 'types-for-the-sdk': 'Types for the SDK',
+    'server-rendered-applications': 'Server-rendered applications',
     production: 'Production', 'service-images': 'Service images',
   },
 };

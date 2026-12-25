@@ -13,6 +13,8 @@ next: false
 | `/storage/v1` | [storage](/docs/reference/storage/) | `GET` and `HEAD` under `/storage/v1/public/` and `/storage/v1/sign/`, and `PUT` under `/storage/v1/upload/sign/`, go through without a key, as `anon`: links and `<img>` cannot send headers, and a signed URL carries its own permission |
 | `/meta/v1` | [meta](/docs/reference/meta/) | `service_role` key only, without a user token: 403 otherwise |
 
+Nothing under `/auth/v1/internal/` exists for clients, whatever their key: 404 `not_found`. Auth keeps these routes for the gateway.
+
 The prefix is removed before forwarding: `/auth/v1/token` reaches auth as `/token`. `GET /healthz` answers without a key, with the gateway's own status and version: `{"service":"gateway","status":"ok","version":"v1.2.3"}`. Each service's probe is reachable through its prefix with an API key, for example `GET /auth/v1/healthz` or `GET /storage/v1/healthz` (`/meta/v1/healthz` with the `service_role` key), and answers the same shape with the service's name and version. A published image reports its release tag; an image built locally reports `dev`.
 
 `GET /readyz` answers without a key too: 200 as soon as the gateway can route requests. It does not depend on the services, since the other routes keep working when one is down. Each service says whether it can serve requests through its prefix, with the same keys as its probe: `GET /rest/v1/readyz` answers 200, or 503 with the state of what the service needs. A service that the profile leaves out answers 404 `service_disabled` there. In the image, `/gateway healthcheck` asks for the gateway's own and exits with 1 when it is not ready.
