@@ -7,7 +7,7 @@ next: false
 
 | Variable | Default | Role |
 | --- | --- | --- |
-| `DATABASE_URL` | required | Database connection, with the user that will run the scripts |
+| `DATABASE_URL` | required | Database connection, with the user that will run the scripts; it must be allowed to create a schema in the database |
 | `GATEWAY_SECRET` | required | The service's own secret, which the gateway sends in `X-Baseveo-Gateway-Secret`; at least 32 bytes. Without it, every route except `/healthz` and `/readyz` answers 401 |
 | `DB_SCHEMA` | `public` | Schema where names without a schema land; the one rest exposes |
 | `MAX_ROWS` | `1000` | Maximum rows returned per statement |

@@ -69,3 +69,17 @@ test('the SDK example keeps the chain but excludes the next operation', () => {
 test('SDK tasks open the matching navigation group', () => {
   assert.equal(referenceFor('docs/reference/js-sdk/tables')?.group?.title, 'Postgres');
 });
+
+test('Storage keeps array and paged listings distinct and rejects duplicate variants', () => {
+  const list = '| `GET /list/{bucket}?prefix=&limit=&offset=` | list | 200 |';
+  const page = '| `GET /list/{bucket}?prefix=&search=&sort=&order=&limit=&after=` | search | 200 and `{"objects", "next_after"}` |';
+  const table = header + page + '\n' + list;
+  const routes = readTable(table);
+  const listing = referenceFor('docs/reference/storage/list-files')!.operation!;
+  const search = referenceFor('docs/reference/storage/search-files')!.operation!;
+
+  assert.equal(routes.get(listing.route)?.response, '200');
+  assert.match(routes.get(search.route)!.response, /next_after/);
+  assert.throws(() => readTable(table + '\n' + list), /Duplicate route/);
+  assert.throws(() => readTable(table + '\n' + page.replace('search=', 'sort=')), /Duplicate route/);
+});

@@ -13,7 +13,12 @@ export interface Contract {
 }
 
 function add(routes: Map<string, Contract>, contract: Contract) {
-  const key = contract.method + ' ' + contract.path.split('?')[0];
+  const [path, query] = contract.path.split('?');
+  const route = contract.method + ' ' + path;
+  // Storage changes the response shape when any paging selector is present, even empty.
+  const params = new URLSearchParams(query);
+  const paged = route === 'GET /list/{bucket}' && ['search', 'sort', 'order', 'after'].some(name => params.has(name));
+  const key = paged ? route + '?search' : route;
   if (routes.has(key)) throw new Error('Duplicate route: ' + key);
   routes.set(key, contract);
 }
@@ -86,7 +91,11 @@ function contracts(service: string, sections: Map<string, string>) {
   const prefix = intro.match(/`(\/\w+\/v\d+)`/)?.[1];
   if (!prefix || !prefix.startsWith('/' + service + '/')) throw new Error('Missing gateway prefix for ' + service);
   if (service === 'meta' && !intro.includes('`service_role`')) throw new Error('Check Meta access requirements');
-  const routes = readTable(table ?? '');
+  // Meta links to a separate table of saved-script methods, rendered as its own topic.
+  const operations = service === 'meta' && sections.has('Saved scripts')
+    ? table?.split('\n').filter(row => !(row.startsWith('| `/studio/folders`, `/studio/scripts` | ') && row.includes('](#saved-scripts)'))).join('\n')
+    : table;
+  const routes = readTable(operations ?? '');
   if (service === 'rest') {
     const upsert = sections.get('Headers')?.split('\n\n').find(text => text.startsWith('Upsert:'));
     const replace = upsert?.match(/`PUT (\/\{table\}\?[^`]+)` (.+)/);
@@ -114,7 +123,8 @@ function operationBody(service: string, operation: Entry, contract: Contract) {
   }
   if (service === 'gateway') return '## Response\n\n' + response;
   const details = operation.slug === 'copy' ? 'Copies the source to a new file using the [move request body](../move/).' : effect;
-  const result = details[0].toUpperCase() + details.slice(1);
+  const result = (details[0].toUpperCase() + details.slice(1))
+    .replace('see "Searching and sorting files"', 'see [Searching and sorting files](../searching-and-sorting-files/)');
   if (!/^\d{3}/.test(response)) return result + '\n\n## Response\n\n' + response;
   const statuses = response.split(/, (?=\d{3}\b)/).map((part, index) => {
     const status = part.match(/^(\d{3})(?: and | )?(.*)$/);
