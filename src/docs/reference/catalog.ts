@@ -133,7 +133,7 @@ export const references: Record<string, Reference> = {
   storage: {
     title: 'Storage API', intro: 'Manage buckets, transfer files and share temporary access with signed URLs.',
     quick: ['upload', 'list-files', 'sign-download'],
-    topics: { 'file-metadata': 'File metadata', 'bucket-limits': 'Bucket limits', 'signed-urls': 'Signed URLs', [permissions]: 'Granting access to files', ...database },
+    topics: { 'file-metadata': 'File metadata', 'searching-and-sorting-files': 'Searching and sorting files', 'bucket-limits': 'Bucket limits', 'signed-urls': 'Signed URLs', [permissions]: 'Granting access to files', ...database },
     groups: [
       { title: 'Files', entries: [
         {
@@ -143,9 +143,17 @@ export const references: Record<string, Reference> = {
         { route: 'GET /object/{bucket}/{name}', slug: 'download', summary: 'Read a file with the permissions of the current caller.', title: 'Download a file', related: ['file-metadata', permissions], fields: download, sample: 'photos.download(', errors: fileErrors },
         { route: 'GET /info/{bucket}/{name}', slug: 'file-info', summary: 'Inspect the file size and content type without transferring the file.', title: 'Read file metadata', related: ['file-metadata', permissions], sample: 'photos.info(', preview: metadata, errors: fileErrors },
         {
-          route: 'GET /list/{bucket}', slug: 'list-files', summary: 'Limit the results to a folder with a prefix such as alice/.', title: 'List files', related: ['file-metadata', permissions],
+          route: 'GET /list/{bucket}', slug: 'list-files', summary: 'Limit the results to a folder with a prefix such as alice/.', title: 'List files', related: ['search-files', 'file-metadata', permissions],
           fields: [query('prefix'), query('limit', 'integer'), query('offset', 'integer')], query: 'prefix=alice/&limit=50',
           sample: 'photos.list(', preview: [metadata], errors: ['invalid_input', 'permission_denied'],
+        },
+        {
+          route: 'GET /list/{bucket}?search', slug: 'search-files', title: 'Search and sort files',
+          summary: 'Use search, sort, order or after to request a page of files. Pass next_after as after to read the next page.',
+          related: ['list-files', 'searching-and-sorting-files', permissions],
+          fields: [query('prefix'), query('search'), query('sort'), query('order'), query('limit', 'integer'), query('after')],
+          query: 'prefix=alice/&search=cat&sort=size&order=desc&limit=50',
+          preview: { objects: [metadata], next_after: null }, errors: ['invalid_input', 'permission_denied'],
         },
         {
           route: 'POST /move', slug: 'move', summary: 'Change the file name or move the file to another bucket.', title: 'Move a file', related: [permissions, 'bucket-limits'], fields: destination,
@@ -203,16 +211,21 @@ export const references: Record<string, Reference> = {
   meta: {
     title: 'Meta API', intro: 'Inspect the Postgres catalog and run SQL from a trusted server. Every request requires the service role and must omit the user token.',
     quick: ['list-tables', 'list-policies', 'query'],
-    topics: { 'request-bodies': 'Request bodies', response: 'Response', 'running-scripts-and-statements': 'Running scripts and statements', ...settings },
+    topics: { 'applied-migrations': 'Applied migrations', 'saved-scripts': 'Saved scripts', 'request-bodies': 'Request bodies', response: 'Response', 'running-scripts-and-statements': 'Running scripts and statements', ...settings },
     groups: [
       { title: 'Database catalog', entries: [
+        {
+          route: 'GET /migrations', slug: 'list-migrations', title: 'List applied migrations',
+          summary: 'Read the migrations recorded by baseveo db push in version order.', related: ['applied-migrations'],
+          fields: [query('limit', 'integer'), query('after')], query: 'limit=2', errors: ['invalid_input', ...serverErrors],
+        },
         { route: 'GET /schemas', slug: 'schemas', summary: 'Discover the schemas available for inspection.', title: 'List schemas', related: ['configuration'], errors: serverErrors },
         { route: 'GET /schemas/{schema}/tables', slug: 'list-tables', summary: 'Inspect columns, keys, constraints and publication settings in one schema.', title: 'List tables and views', related: ['schemas'], errors: ['not_found', ...serverErrors] },
         { route: 'GET /schemas/{schema}/policies', slug: 'list-policies', summary: 'See which roles and commands each row security policy covers.', title: 'List row policies', related: ['list-tables'], errors: ['not_found', ...serverErrors] },
       ] },
       { title: 'SQL', entries: [
         {
-          route: 'POST /query', slug: 'query', summary: 'Send either a SQL script, a parameterized statement or a batch of statements.', title: 'Run SQL', related: ['request-bodies', 'response', 'running-scripts-and-statements'],
+          route: 'POST /query', slug: 'query', summary: 'Send either a SQL script, a parameterized statement or a batch of statements.', title: 'Run SQL', related: ['request-bodies', 'response', 'running-scripts-and-statements', 'saved-scripts'],
           fields: [body('query', 'string', false), body('params', '(string | null)[]', false), body('statements', 'array', false)],
           body: { query: 'SELECT $1::text AS title', params: ['milk'] },
           preview: { results: [{ command: 'SELECT 1', columns: [{ name: 'title', type: 'text' }], rows: [['milk']], truncated: false }] },
