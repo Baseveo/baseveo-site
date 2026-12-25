@@ -20,6 +20,7 @@ export const publicRepositories: readonly string[] = [
   '.github',
   'baseveo-auth',
   'baseveo-cli',
+  'baseveo-functions',
   'baseveo-gateway',
   'baseveo-go',
   'baseveo-infra',
