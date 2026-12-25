@@ -19,7 +19,6 @@ baseveo functions deploy --remote
 The command shows what will change and asks before it deploys. A version that does not start is refused, and the one in place keeps answering.
 
 - Commit `baseveo/functions/` with `deno.json` and `deno.lock`.
-- In CI, add `--yes`, and keep the `service_role` key in a protected secret: it opens the whole project.
 - Read the list of `public` functions that the command prints. Each must check a signature.
 - Sign in as two users, and compare what each one gets.
 - Allow the address of your application in `CORS_ALLOWED_ORIGINS`, and your own request headers in `CORS_ALLOWED_HEADERS`.

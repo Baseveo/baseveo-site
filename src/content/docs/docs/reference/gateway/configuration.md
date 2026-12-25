@@ -12,6 +12,7 @@ next: false
 | `SERVICE_ROLE_KEY` | required, at least 32 bytes, different from `ANON_KEY` | Secret key, for servers only |
 | `AUTH_SERVICE_SECRET`, `REST_SERVICE_SECRET`, `REALTIME_SERVICE_SECRET`, `STORAGE_SERVICE_SECRET`, `META_SERVICE_SECRET` | required for the services of the profile, at least 32 bytes, all different from each other and from the keys | Secret sent to each service; each one only knows its own (that service's `GATEWAY_SECRET`) |
 | `FUNCTIONS_SERVICE_SECRET` | none | Turns edge functions on; same rules as the other secrets |
+| `FUNCTIONS_DEPLOY_KEYS` | none | Keys that only deploy edge functions, `name:key` separated by commas; same rules as `SSR_APPLICATION_KEYS`, two keys per name during a replacement |
 | `FUNCTIONS_URL` | `http://functions:8006` | Internal address of their service |
 | `FUNCTIONS_RATE_LIMIT_PER_MINUTE` | `60000` | Requests per minute that all functions together send to the API |
 | `FUNCTIONS_AUTH_RATE_LIMIT_PER_MINUTE` | `600` | Same, on the strictly limited routes |

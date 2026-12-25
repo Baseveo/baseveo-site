@@ -20,4 +20,5 @@ baseveo functions rollback hello --remote
 - If someone deployed in the meantime, nothing changes and the command says so. If the answer is lost, run it again: the same files give the same version.
 - A function that does not start is refused with its error, and the active version stays.
 - A secret is never an argument. `--env-file` sets several at once. Going back to an earlier version keeps the secrets of today.
-- The key opens the whole project: on CI, keep it in a protected secret. `BASEVEO_URL` must start with `https://`, except on this machine.
+- The `service_role` key opens the whole project: a CI does not need it, see below. `BASEVEO_URL` must start with `https://`, except on this machine.
+- When you deploy every function, the command names those of the server that the project does not have. It deletes none.
