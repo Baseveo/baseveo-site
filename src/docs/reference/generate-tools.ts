@@ -42,7 +42,8 @@ function examplesFor(text: string) {
   return { prose, examples };
 }
 
-function prepareSdk(sections: Map<string, string>) {
+/** Regroup the README sections into the tasks of the SDK reference. */
+export function prepareSdk(sections: Map<string, string>) {
   for (const [heading, text] of Object.entries(splitTables(sections.get('Tables') ?? ''))) sections.set(heading, text);
   const [admin, session] = splitAt(sections.get('Administration') ?? '', 'The access token lasts');
   sections.set('Administration', admin);
@@ -52,7 +53,16 @@ function prepareSdk(sections: Map<string, string>) {
   const files = sections.get('Files') ?? '';
   const bucket = files.match(/^const photos = .+;$/m)?.[0];
   if (!bucket) throw new Error('Missing SDK bucket setup');
-  sections.set('Signed URLs', (sections.get('Signed URLs') ?? '').replace('```ts\n', '```ts\n' + bucket + '\n\n'));
+  const uploads = sections.get('Uploads and paths');
+  if (!uploads) throw new Error('Missing SDK upload notes');
+  sections.set('Files', files + '\n\n' + uploads);
+  sections.delete('Uploads and paths');
+  // These examples continue the one of "Files": each page must be copyable on its own.
+  for (const heading of ['Searching and sorting files', 'Signed URLs']) {
+    const text = sections.get(heading);
+    if (!text) throw new Error('Missing SDK section: ' + heading);
+    sections.set(heading, text.replace('```ts\n', '```ts\n' + bucket + '\n\n'));
+  }
 }
 
 /** Produce an index and all its children before the sync writes any files. */

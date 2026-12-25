@@ -12,7 +12,7 @@ Errors follow the format shared by the Baseveo services (`{"error", "message"}` 
 | `invalid_message` | `invalid_json`, `unknown_type`, `unknown_field`, `invalid_field_type`, `invalid_id`, `invalid_event`, `missing_table`, `invalid_topic`, `invalid_presence_key`, `invalid_payload`, `payload_too_large` |
 | `not_found` | `unknown_table`, `unknown_subscription`, `unknown_channel` |
 | `table_not_published`, `no_primary_key` | only for a role that has `SELECT`: the others receive `permission_denied` |
-| `invalid_filter` | `invalid_filter_syntax`, `unsupported_operator`, `unknown_column` (the table's columns in `expected`, only for a role that has `SELECT`), `delete_filter_outside_key` (primary key in `expected`) |
+| `invalid_filter` | `invalid_filter_syntax`, `unsupported_operator` (operators in `expected`), `malformed_list`, `too_many_conditions`, `too_many_values`, `invalid_filter_value`, `unsupported_column_type`, `unknown_column` (the table's columns in `expected`, only for a role that has `SELECT`), `delete_filter_outside_key` (primary key in `expected`) |
 | `permission_denied` | `insufficient_privilege`, `public_channels_disabled`, `channel_access_denied`, `channel_access_revoked` (the channel is closed), `broadcast_not_allowed`, `presence_not_allowed` |
 | `duplicate_id`, `too_many_subscriptions`, `rate_limited` | |
 | `internal_error` | on a private channel: unreadable policies; the channel is not opened, or closed if it was |

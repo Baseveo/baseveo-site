@@ -21,7 +21,7 @@ Client to server:
 {"type": "ping", "ref": "7"}
 ```
 
-Subscription: `event` is `*` (default), `INSERT`, `UPDATE` or `DELETE`. `filter` only accepts `column=eq.value`, compared according to the column's type.
+Subscription: `event` is `*` (default), `INSERT`, `UPDATE` or `DELETE`. `filter` is optional: see [Filters](../filters/).
 
 Channel: `topic` from 1 to 255 bytes; a public channel and a private channel with the same `topic` are distinct. `self` sends the sender's own broadcasts back to them. `presence_key` (optional, random otherwise) groups the presences of the same client across several connections. `payload` is a JSON object, `{}` by default; a presence is 4 KiB at most. A `broadcast`, `track` or `untrack` that carries a `ref` receives `ack {id, ref}`; an error on a channel message also carries its `ref`.
 
