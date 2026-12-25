@@ -4,7 +4,7 @@ Public website of Baseveo (Astro, with Starlight for the documentation), served 
 
 - `pnpm check`: type checks and builds the site; CI runs it on every pull request, after `pnpm test` and `pnpm sync`
 - `pnpm test`: unit tests (`src/**/*.test.ts` and `scripts/*.test.mjs`, run by `node --test`)
-- `node scripts/guide-app.mjs <guide> <folder>` writes the files of a framework guide into an application, and `scripts/check-guide-app.mjs` uses it in real browsers (needs a local Baseveo project; not run by CI)
+- `node scripts/guide-app.mjs <guide> <folder>` writes the files of a framework guide into an application, and `scripts/check-guide-app.mjs` uses it in real browsers, or `scripts/check-edge-functions.mjs` calls the functions of that guide (both need a local Baseveo project; not run by CI)
 - `public/install.sh` installs the CLI from its GitHub releases, `curl -fsSL https://baseveo.com/install.sh | sh`: POSIX `sh`, everything in `main`, called on the last line. CI also runs it on Linux and macOS against the latest release
 - `pnpm sync [folder]`: generates the reference pages from the READMEs of the repositories in `folder` (default `repos/`)
 - The home page is `src/home/`; `src/home/launch.ts` says whether the documentation is online and which repositories are public, which decides what the site may link to: `src/docs/repository-links.ts` disables every link to a Baseveo repository that is not public yet

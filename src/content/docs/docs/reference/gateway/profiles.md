@@ -16,4 +16,5 @@ next: false
 
 - **A service left out** answers 404 `service_disabled` on its whole prefix. Nothing is sent to it, and its secret and its URL are not read: they can stay in the environment from a larger profile.
 - **A service of the profile** needs its secret: the gateway refuses to start when it is missing, too short or shared, and never drops a service by itself.
+- **Edge functions** belong to no profile: `FUNCTIONS_SERVICE_SECRET` turns them on in any of them. Without it, `/functions/v1` answers 404 `service_disabled`.
 - **Any other name**, in capitals for example, stops the gateway at start-up.

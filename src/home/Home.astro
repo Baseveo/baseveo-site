@@ -203,10 +203,10 @@ const canonical = new URL('/', Astro.site).href;
             <p>Control access to files through Postgres policies and share them with expiring links.</p>
           </a>
         </div>
-        <div class="edge">
+        <a class="edge" href={documentationOnline ? links.functions : '#sdk'}>
           <Icon name="blocks" />
-          Edge Functions <small>In development</small>
-        </div>
+          Edge Functions <small>Your TypeScript, in a sandbox of your server</small>
+        </a>
       </section>
 
       <Cloud />

@@ -248,7 +248,7 @@ export const references: Record<string, Reference> = {
     quick: ['routes', 'health', 'errors'],
     topics: {
       routes: 'Routes', profiles: 'Profiles', 'what-each-request-goes-through': 'What each request goes through', ...settings,
-      'server-rendered-applications': 'Server-rendered applications', 'behind-a-reverse-proxy': 'Behind a reverse proxy', running: 'Running', 'known-limitations': 'Known limitations',
+      'server-rendered-applications': 'Server-rendered applications', 'edge-functions': 'Edge functions', 'behind-a-reverse-proxy': 'Behind a reverse proxy', running: 'Running', 'known-limitations': 'Known limitations',
     },
     groups: [{ title: 'Health checks', entries: [
       { route: 'GET /healthz', slug: 'health', summary: 'Check the gateway status and version. Each upstream service has its own probe.', title: 'Check gateway health', related: ['routes', 'what-each-request-goes-through'], errors: [] },

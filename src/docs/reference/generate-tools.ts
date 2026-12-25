@@ -15,7 +15,7 @@ export function readCommands(source: string) {
     if (!match) throw new Error('Malformed command: ' + row);
     const [, syntax, name, role] = match;
     if (commands.has(name)) throw new Error('Duplicate command: ' + name);
-    commands.set(name, { syntax, role });
+    commands.set(name, { syntax: syntax.replaceAll('\\|', ' | '), role }); // a table escapes its pipes
   }
   return commands;
 }
@@ -77,7 +77,7 @@ export function toolPages(service: 'cli' | 'js-sdk', markdown: string) {
     if (pages.has(slug)) throw new Error('Duplicate tool page: ' + slug);
     const metadata = { title, editUrl: 'https://github.com/Baseveo/baseveo-' + repo + '/edit/main/README.md', prev: false, next: false, ...extra };
     const fields = Object.entries(metadata).map(([name, value]) => name + ': ' + JSON.stringify(value));
-    pages.set(slug, ['---', ...fields, '---', '', body.replaceAll('](#production)', '](../production/)').replaceAll('](#profiles)', '](../profiles/)').replaceAll('](#server-rendered-applications)', '](../server-rendered-applications/)')].join('\n').trimEnd() + '\n');
+    pages.set(slug, ['---', ...fields, '---', '', body.replaceAll('](#production)', '](../production/)').replaceAll('](#profiles)', '](../profiles/)').replaceAll('](#server-rendered-applications)', '](../server-rendered-applications/)').replaceAll('](#edge-functions)', '](../edge-functions/)')].join('\n').trimEnd() + '\n');
   }
   page('', reference.title, '', { description: markdown.split('\n\n')[0], tableOfContents: false });
   if (service === 'js-sdk') {
@@ -107,6 +107,7 @@ export function toolPages(service: 'cli' | 'js-sdk', markdown: string) {
       links.push('| [`' + name + '`](../' + entry.slug + '/) | ' + role + ' |');
       let code = name;
       if (entry.slug === 'migration-new') code = syntax.replace('<name>', 'create_todos');
+      if (entry.slug === 'functions') code += ' new hello';
       if (entry.slug === 'db-push') {
         if (!syntax.includes('[--dry-run]')) throw new Error('Review CLI migration preview');
         code += ' --dry-run';

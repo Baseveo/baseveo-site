@@ -12,6 +12,12 @@ test('CLI optional flags stay in the published syntax', () => {
   assert.equal(commands.get('db push')?.syntax, 'baseveo db push [--dry-run]');
 });
 
+test('alternatives of a command are published without the escapes of the table', () => {
+  const commands = readCommands(header + '| `baseveo functions new\\|deploy` | Runs functions |');
+
+  assert.equal(commands.get('functions')?.syntax, 'baseveo functions new | deploy');
+});
+
 test('the migration name is an argument rather than a command', () => {
   const commands = readCommands(header + '| `baseveo migration new <name>` | Creates a file |');
 
