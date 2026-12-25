@@ -66,6 +66,7 @@ function toolSource(repo, intro) {
     ].join('\n\n'));
     sections.set('Administration', example + '\n\nThe access token lasts a while.');
     sections.set('Files', '```ts\nconst photos = client.bucket();\n```');
+    sections.set('Uploads and paths', 'Topic');
     sections.set('Generated types', '`baseveo gen types -o src/database.ts`');
   }
   return [intro, ...Array.from(sections, ([title, body]) => '## ' + title + '\n\n' + body)].join('\n\n');

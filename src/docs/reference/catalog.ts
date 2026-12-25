@@ -237,14 +237,14 @@ export const references: Record<string, Reference> = {
   realtime: {
     title: 'Realtime API', intro: 'Open a WebSocket, subscribe to Postgres changes or share messages and presence in a channel.',
     quick: ['subscribe', 'join', 'broadcast'],
-    topics: { protocol: 'Protocol', 'making-a-table-realtime': 'Making a table realtime', 'public-channels': 'Public channels', 'private-channels': 'Private channels', 'server-rendered-pages': 'Pages of server-rendered applications', ...database, running: 'Running' },
+    topics: { protocol: 'Protocol', filters: 'Filters', 'making-a-table-realtime': 'Making a table realtime', 'public-channels': 'Public channels', 'private-channels': 'Private channels', 'server-rendered-pages': 'Pages of server-rendered applications', ...database, running: 'Running' },
     groups: [
       { title: 'Connection', entries: [
         { route: 'WS auth', slug: 'authenticate', title: 'Authenticate a socket', summary: 'Send a user token on an open connection. Send an empty token to sign out.', related: ['protocol'], errors: ['invalid_token', 'token_expired'] },
         { route: 'WS ping', slug: 'ping', title: 'Check the connection', summary: 'Send a ping and match the pong by its reference.', related: ['protocol'], errors: ['rate_limited'] },
       ] },
       { title: 'Row changes', entries: [
-        { route: 'WS subscribe', slug: 'subscribe', title: 'Subscribe to rows', summary: 'Listen for row changes on a published table. The server checks visibility for each subscriber.', sample: 'const subscription =', related: ['making-a-table-realtime', 'protocol'], errors: ['invalid_filter', 'table_not_published', 'no_primary_key', 'permission_denied'] },
+        { route: 'WS subscribe', slug: 'subscribe', title: 'Subscribe to rows', summary: 'Listen for row changes on a published table. The server checks visibility for each subscriber.', sample: 'const subscription =', related: ['filters', 'making-a-table-realtime', 'protocol'], errors: ['invalid_filter', 'table_not_published', 'no_primary_key', 'permission_denied'] },
         { route: 'WS unsubscribe', slug: 'unsubscribe', title: 'Stop a subscription', summary: 'Send the ID of the subscription to stop receiving its changes.', sample: 'subscription.unsubscribe()', related: ['subscribe', 'protocol'], errors: ['not_found'] },
       ] },
       { title: 'Channels & presence', entries: [

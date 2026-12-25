@@ -42,7 +42,8 @@ export const sdk: Reference = {
       lesson('edge-functions', 'Call edge functions', 'Edge functions', 'Call the TypeScript functions of your project as the signed-in user.', ['results-and-errors', 'authentication', 'cli/edge-functions']),
     ] },
     { title: 'Storage', entries: [
-      lesson('files', 'Work with files', 'Files', 'Upload, read and organize files in a bucket.', ['signed-urls', 'buckets', 'storage/upload']),
+      lesson('files', 'Work with files', 'Files', 'Upload, read and organize files in a bucket.', ['searching-and-sorting-files', 'signed-urls', 'buckets', 'storage/upload']),
+      lesson('searching-and-sorting-files', 'Search and sort files', 'Searching and sorting files', 'Search in a folder, sort the results and read them page by page.', ['files', 'storage/search-files']),
       lesson('signed-urls', 'Signed URLs', 'Signed URLs', 'Share temporary download or upload access to a file.', ['files', 'storage/signed-urls']),
       lesson('buckets', 'Manage buckets', 'Buckets', 'Create buckets and set limits on file sizes and types.', ['files', 'storage/bucket-limits']),
     ] },

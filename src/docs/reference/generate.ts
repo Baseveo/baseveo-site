@@ -150,7 +150,8 @@ export function servicePages(service: string, markdown: string) {
     if (pages.has(slug)) throw new Error('Duplicate page: ' + slug);
     const metadata = { title, editUrl: `https://github.com/Baseveo/baseveo-${service}/edit/main/README.md`, prev: false, next: false, ...extra };
     const fields = Object.entries(metadata).map(([name, value]) => name + ': ' + JSON.stringify(value));
-    const linked = body.replace(/\]\(#([a-z-]+)\)/g, '](../$1/)').replace(/see "Errors"/gi, 'see [Errors](../errors/)');
+    let linked = body.replace(/\]\(#([a-z-]+)\)/g, '](../$1/)').replace(/see "Errors"/gi, 'see [Errors](../errors/)');
+    if (service === 'realtime') linked = linked.replaceAll('see "Filters"', 'see [Filters](../filters/)');
     pages.set(slug, ['---', ...fields, '---', '', linked].join('\n').trimEnd() + '\n');
   }
   page('', reference.title, '', { description: markdown.split('\n\n')[0], tableOfContents: false });
