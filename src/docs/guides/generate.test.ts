@@ -60,7 +60,7 @@ test('every production chapter belongs to the same guide', () => {
 });
 
 test('the indexes list every guide once, frameworks apart from servers', () => {
-  assert.deepEqual(frameworkGuides.map(guide => guide.title), ['Next.js', 'Nuxt', 'SvelteKit', 'TanStack Start', 'Server rendering']);
+  assert.deepEqual(frameworkGuides.map(guide => guide.title), ['Next.js', 'Nuxt', 'SvelteKit', 'TanStack Start', 'React', 'Vue', 'Angular', 'Astro', 'SolidJS', 'JavaScript', 'Server rendering']);
   assert(selfHostingGuides.every(guide => guide.path.startsWith('self-hosting/')));
   assert.equal(selfHostingGuides[0].path, production);
 });

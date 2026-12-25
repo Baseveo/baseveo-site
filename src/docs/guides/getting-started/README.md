@@ -87,6 +87,7 @@ The `anon` key can ship in your app. The `service_role` key bypasses RLS: keep i
 
 Your app can now write and read a private row. Choose what to build next.
 
+- Build an app that runs in the browser with [React](/docs/guides/react/), [Vue](/docs/guides/vue/), [Angular](/docs/guides/angular/), [Astro](/docs/guides/astro/), [SolidJS](/docs/guides/solidjs/) or [plain JavaScript](/docs/guides/javascript/).
 - Render pages on your own server with [Next.js](/docs/guides/nextjs/), [Nuxt](/docs/guides/nuxt/), [SvelteKit](/docs/guides/sveltekit/) or [TanStack Start](/docs/guides/tanstack-start/).
 - [Handle errors in the SDK](/docs/reference/js-sdk/results-and-errors/).
 - [Filter and sort rows](/docs/reference/rest/read-rows/).

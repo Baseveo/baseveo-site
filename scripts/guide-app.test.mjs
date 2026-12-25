@@ -11,6 +11,12 @@ const frameworks = {
   nuxt: 'app/app.vue',
   sveltekit: 'src/routes/+page.server.ts',
   'tanstack-start': 'src/routes/index.tsx',
+  react: 'src/App.tsx',
+  vue: 'src/App.vue',
+  angular: 'src/app/app.html',
+  astro: 'src/pages/index.astro',
+  solidjs: 'src/App.tsx',
+  javascript: 'index.html',
 };
 
 test('a guide that shows a file twice is refused', () => {
@@ -30,5 +36,6 @@ for (const [name, page] of Object.entries(frameworks)) {
     assert.match(readFileSync(join(folder, page), 'utf8'), /Todos|todos/);
     assert.throws(() => readFileSync(join(folder, '.env')), /ENOENT/);
     assert.throws(() => readFileSync(join(folder, '.env.local')), /ENOENT/);
+    assert.throws(() => readFileSync(join(folder, 'src/environments/environment.development.ts')), /ENOENT/);
   });
 }
